@@ -1,0 +1,3513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sheru Bhai Village 3D · @sheru_team__</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* Dark-mode styling tokens & responsive full-screen canvas layout */
+  :root {
+    --sky-bg: #091326;
+    --panel-bg: rgba(9, 17, 34, 0.88);
+    --panel-border: rgba(255, 255, 255, 0.14);
+    --gold: #fbbf24;
+    --emerald: #34d399;
+    --cyan: #38bdf8;
+    --rose: #fb7185;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--sky-bg);
+    color: #f8fafc;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+    touch-action: none;
+  }
+
+  #scene-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    background: #091326;
+  }
+
+  #scene-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+  }
+
+  .glass-pill {
+    background: var(--panel-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  .cam-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .cam-btn:hover {
+    background: rgba(30, 41, 59, 0.98);
+    border-color: rgba(251, 191, 36, 0.6);
+  }
+
+  .cam-btn:active {
+    transform: scale(0.92);
+  }
+
+  .cam-btn-gold {
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    color: #090d16;
+    border-color: rgba(254, 240, 138, 0.7);
+  }
+
+  .cam-btn-gold:hover {
+    background: linear-gradient(135deg, #fbbf24 0%, #fde047 100%);
+  }
+
+  .custom-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 999px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(251, 191, 36, 0.65);
+  }
+
+  @keyframes pulseRing {
+    0% { transform: scale(0.92); opacity: 0.85; }
+    70% { transform: scale(1.16); opacity: 0.25; }
+    100% { transform: scale(0.92); opacity: 0.85; }
+  }
+
+  .live-dot {
+    animation: pulseRing 1.8s infinite ease-in-out;
+  }
+</style>
+</head>
+<body>
+  <!-- Full-viewport 3D WebGL City Container -->
+  <div id="scene-container"></div>
+
+  <!-- Compact Single-Row Top Pill Bar -->
+  <header class="fixed top-3 left-1/2 -translate-x-1/2 z-30 w-[95vw] max-w-3xl">
+    <div class="glass-pill rounded-full px-3 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="king-badge-btn" type="button" title="Focus @sheru_team__ Golden Aranmanai Palace" class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 shadow hover:bg-amber-300 transition">
+          👑
+        </button>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">
+            Sheru Bhai Village 3D
+          </div>
+          <div class="text-[10px] text-amber-300/90 font-semibold truncate">
+            @sheru_team__ · Royal Aranmanai City
+          </div>
+        </div>
+      </div>
+
+      <!-- Counters -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="built-count-pill" title="Constructed 3D follower villas" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+          0 Villas
+        </span>
+        <span id="roster-count-pill" title="Total followers in roster" class="hidden sm:inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-white/10">
+          0 Roster
+        </span>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="toggle-search-btn" type="button" title="Search followers, landmarks & import files" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-white/10 transition">
+          🔍
+        </button>
+        <button id="mode-toggle-btn" type="button" title="Switch drag interaction between Pan and 360° Orbit" class="px-2.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold border border-sky-400/35 transition">
+          ✋ Pan
+        </button>
+        <button id="open-builder-btn" type="button" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs font-extrabold shadow transition">
+          🏗️ Build
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Live Construction Progress Pill -->
+    <div id="build-status-pill" class="hidden mt-2 mx-auto w-fit glass-pill rounded-full px-3.5 py-1.5 flex items-center gap-2.5 text-xs">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 live-dot inline-block"></span>
+      <span class="text-slate-200 font-semibold">Building <span id="build-handle-label" class="text-amber-300 font-extrabold">@user</span></span>
+      <span id="build-pct-label" class="text-emerald-300 font-extrabold">0%</span>
+      <span id="build-eta-label" class="text-slate-400 text-[11px]">10m 00s</span>
+      <button id="focus-build-btn" type="button" class="px-2 py-0.5 rounded-full bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 text-[10px] font-bold border border-amber-400/40">
+        Focus
+      </button>
+      <button id="finish-build-now-btn" type="button" class="px-2 py-0.5 rounded-full bg-emerald-400/20 hover:bg-emerald-400/35 text-emerald-200 text-[10px] font-bold border border-emerald-400/40">
+        Complete
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Status / Notice Banner -->
+  <div id="status-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-xl glass-pill rounded-2xl px-4 py-2.5 text-xs text-slate-100 flex items-center justify-between gap-3 border-amber-400/40">
+    <span id="status-banner-text" class="leading-snug"></span>
+    <button id="close-banner-btn" type="button" class="text-slate-400 hover:text-white font-bold px-1.5">✕</button>
+  </div>
+
+  <!-- Right-Side Press-and-Hold Camera Toolbar -->
+  <aside aria-label="Camera Controls" class="fixed right-3 top-1/2 -translate-y-1/2 z-30 glass-pill rounded-full p-1.5 flex flex-col items-center gap-1.5">
+    <button id="cam-zoom-in" type="button" title="Zoom In (hold)" class="cam-btn cam-btn-gold">+</button>
+    <button id="cam-zoom-out" type="button" title="Zoom Out (hold)" class="cam-btn cam-btn-gold">−</button>
+    <button id="cam-rot-left" type="button" title="Rotate Left (hold)" class="cam-btn">↺</button>
+    <button id="cam-rot-right" type="button" title="Rotate Right (hold)" class="cam-btn">↻</button>
+    <button id="cam-tilt-up" type="button" title="Tilt Camera Up (hold)" class="cam-btn">▲</button>
+    <button id="cam-tilt-down" type="button" title="Tilt Camera Down (hold)" class="cam-btn">▼</button>
+    <button id="cam-king" type="button" title="Focus Golden Aranmanai Palace (@sheru_team__)" class="cam-btn cam-btn-gold">👑</button>
+    <button id="cam-overview" type="button" title="Village Globe Overview" class="cam-btn">🌐</button>
+  </aside>
+
+  <!-- Collapsible Search, Multi-File Import & Landmarks Drawer -->
+  <section id="search-drawer" class="hidden fixed top-20 left-3 z-30 w-[90vw] max-w-sm max-h-[75vh] glass-pill rounded-2xl p-3.5 flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Search · Import · Landmarks</h2>
+      <div class="flex items-center gap-1.5">
+        <label for="roster-file-input" class="cursor-pointer px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[11px] font-bold border border-cyan-400/35">
+          📥 Import
+        </label>
+        <input id="roster-file-input" type="file" multiple accept=".html,.htm,.json,.csv,.txt" class="hidden">
+        <button id="close-search-btn" type="button" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-1">✕</button>
+      </div>
+    </div>
+
+    <input id="directory-search-input" type="text" autocomplete="off" placeholder="Search follower ID, timestamp or landmark..." class="w-full bg-slate-900/95 text-white placeholder-slate-400 text-xs px-3 py-2 rounded-xl border border-white/15 focus:outline-none focus:border-amber-400">
+
+    <!-- Landmarks -->
+    <div>
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">City Landmarks</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-landmark="king" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[11px] font-bold text-amber-200 truncate">
+          👑 Aranmanai Palace
+        </button>
+        <button type="button" data-landmark="hq" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-[11px] font-bold text-slate-200 truncate">
+          🏗️ Constructor HQ
+        </button>
+        <button type="button" data-landmark="tea" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-[11px] font-bold text-slate-200 truncate">
+          ☕ Bhai Tea Kadai
+        </button>
+        <button type="button" data-landmark="talkies" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-[11px] font-bold text-slate-200 truncate">
+          🎬 Sheru Talkies
+        </button>
+      </div>
+    </div>
+
+    <!-- Roster List -->
+    <div class="flex-1 min-h-0 flex flex-col">
+      <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+        <span>Followers Roster</span>
+        <span id="search-match-count" class="text-amber-300">0</span>
+      </div>
+      <div id="directory-results" class="custom-scroll overflow-y-auto space-y-1.5 pr-1 max-h-64"></div>
+    </div>
+  </section>
+
+  <!-- Selected Villa / Landmark Inspector Card -->
+  <aside id="inspector-card" class="hidden fixed bottom-4 left-3 z-30 w-[92vw] max-w-sm glass-pill rounded-2xl p-3.5 border-amber-400/35">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div id="insp-badge" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/35 mb-1">
+          ROYAL PALACE
+        </div>
+        <h3 id="insp-title" class="text-sm font-extrabold text-white">@sheru_team__</h3>
+        <p id="insp-subtitle" class="text-xs text-slate-300 mt-0.5 leading-snug"></p>
+      </div>
+      <button id="close-inspector-btn" type="button" class="text-slate-400 hover:text-white text-xs font-bold p-1">✕</button>
+    </div>
+    <div id="insp-meta" class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+      <span id="insp-coords">Plot (0, 0)</span>
+      <span id="insp-status" class="text-emerald-300 font-semibold">Active</span>
+    </div>
+  </aside>
+
+  <!-- Strict Fail-Closed Live Follow Verification & Build Modal -->
+  <div id="builder-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-pill w-full max-w-md rounded-2xl p-5 border-amber-400/35">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+          <span>🏗️</span>
+          <span>Live Follow Check &amp; Build</span>
+        </h2>
+        <button id="close-builder-btn" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        Verifies in real time whether the user follows <span class="text-amber-300 font-semibold">@sheru_team__</span> via your backend/webhook endpoint or verified link before starting construction.
+      </p>
+
+      <form id="builder-form" class="flex flex-col gap-3">
+        <input id="builder-id-input" type="text" required autocomplete="off" placeholder="Enter Instagram ID (e.g. itz_devon_jr)" class="w-full bg-slate-900 text-white placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-xl border border-white/15 focus:outline-none focus:border-amber-400">
+
+        <div class="bg-slate-900/75 border border-white/10 rounded-xl p-2.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="verify-api-input" class="text-[11px] font-bold text-cyan-200">Live Follow API / Webhook Endpoint</label>
+            <span class="text-[10px] text-slate-400">Fail-Closed</span>
+          </div>
+          <input id="verify-api-input" type="url" autocomplete="off" placeholder="https://your-backend.example.com/api/check-follow" class="w-full bg-slate-950 text-slate-100 placeholder-slate-500 text-xs px-3 py-1.5 rounded-lg border border-white/15 focus:outline-none focus:border-cyan-400">
+          <div class="text-[10px] text-slate-400 leading-snug">
+            Calls <span class="text-cyan-300 font-semibold">?username=&lt;id&gt;&amp;target=sheru_team__</span> (or accepts <span class="text-emerald-300 font-semibold">?buildUser=&lt;id&gt;&amp;verified=1</span>). Only verified followers construct.
+          </div>
+        </div>
+
+        <div id="follow-verify-box" class="bg-slate-900/90 border border-amber-400/30 rounded-xl p-3 text-xs space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-200">Follow Status (@sheru_team__)</span>
+            <span id="follow-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-white/10">Awaiting Check</span>
+          </div>
+          <p id="follow-verify-msg" class="text-[11px] text-slate-300 leading-snug">
+            Enter an Instagram username and click <span class="text-amber-300 font-semibold">Verify &amp; Build</span> to check real-time follow status.
+          </p>
+
+          <div id="non-follower-actions" class="hidden flex flex-wrap items-center gap-2 pt-1">
+            <a id="open-ig-dm-link" href="https://ig.me/m/sheru_team__" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-bold text-[11px] transition">
+              💬 Follow &amp; DM @sheru_team__
+            </a>
+            <button id="recheck-follow-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-[11px] transition">
+              🔄 I Followed — Check Again
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span id="available-plots-label">Open city plots ready</span>
+          <span id="roster-match-hint" class="text-cyan-300 font-medium">Fail-Closed Guard</span>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancel-builder-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs font-extrabold shadow">
+            Verify &amp; Build
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Three.js r128 with automatic unpkg fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      var threeFallback = document.createElement("script");
+      threeFallback.src = "https://unpkg.com/three@0.128.0/build/three.min.js";
+      document.head.appendChild(threeFallback);
+    }
+  </script>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. CONSTANTS, PALETTES & FOLLOWER ROSTER DATA (Declared BEFORE functions)
+    // =========================================================================
+    var STORAGE_BUILT = "sheru_village_villas_v2";
+    var STORAGE_ACTIVE_BUILD = "sheru_village_active_build_v2";
+    var STORAGE_VERIFY_API = "sheru_village_verify_api_v2";
+    var BUILD_DURATION_MS = 10 * 60 * 1000;
+
+    var ROAD_STEP = 72;
+    var ROAD_OFFSET = 36;
+    var BLOCK_HALF_SPAN = 22;
+    var PLOT_SPACING = 11.5;
+    var MAX_INSTANCES = 2600;
+
+    var VILLA_BODY_PALETTE = [0xfef3c7, 0xfde68a, 0xe0f2fe, 0xfce7f3, 0xdcfce7, 0xffedd5, 0xe9d5ff];
+    var VILLA_ROOF1_PALETTE = [0xea580c, 0xd97706, 0xb91c1c, 0x059669];
+    var VILLA_ROOF2_PALETTE = [0x0284c7, 0x4f46e5, 0x0d9488, 0xd97706];
+
+    // Deduplicated followers from followers_1_2.html
+    var INITIAL_FOLLOWERS = [
+      { handle: "itz_devon_jr", followedAt: "Dec 06, 2026 10:58 am" },
+      { handle: "gunasekar941", followedAt: "Dec 06, 2026 10:50 am" },
+      { handle: "im_perfect_bee", followedAt: "Dec 06, 2026 10:47 am" },
+      { handle: "akr822144", followedAt: "Dec 06, 2026 10:42 am" },
+      { handle: "raja_mohamed05", followedAt: "Dec 06, 2026 10:34 am" },
+      { handle: "rajajai39611", followedAt: "Dec 06, 2026 10:27 am" },
+      { handle: "goldenagro8", followedAt: "Dec 06, 2026 10:25 am" },
+      { handle: "__.prema__14", followedAt: "Dec 06, 2026 9:57 am" },
+      { handle: "hshowba", followedAt: "Dec 06, 2026 9:55 am" },
+      { handle: "shajith.ali.33", followedAt: "Dec 06, 2026 9:36 am" },
+      { handle: "va.santha5862", followedAt: "Dec 06, 2026 9:28 am" },
+      { handle: "kannankannankannankannan62", followedAt: "Dec 06, 2026 9:27 am" },
+      { handle: "girish.giri.98", followedAt: "Dec 06, 2026 9:24 am" },
+      { handle: "subash__029", followedAt: "Dec 06, 2026 9:20 am" },
+      { handle: "muthukumarmuthukumar2515", followedAt: "Dec 06, 2026 9:16 am" },
+      { handle: "madhan8726", followedAt: "Dec 06, 2026 9:13 am" },
+      { handle: "_errox._.x1", followedAt: "Dec 06, 2026 9:11 am" },
+      { handle: "serak1758", followedAt: "Dec 06, 2026 9:07 am" },
+      { handle: "keerthanabalaji29", followedAt: "Dec 06, 2026 9:04 am" },
+      { handle: "life_is_bor_", followedAt: "Dec 06, 2026 9:03 am" },
+      { handle: "smartanbu2025", followedAt: "Dec 06, 2026 8:58 am" },
+      { handle: "zebra.530070", followedAt: "Dec 06, 2026 8:52 am" },
+      { handle: "surya_tn.77_kutty_2822", followedAt: "Dec 06, 2026 8:49 am" },
+      { handle: "rajaramesh2772", followedAt: "Dec 06, 2026 8:47 am" },
+      { handle: "being_irbaz_07", followedAt: "Dec 06, 2026 8:45 am" },
+      { handle: "stanly9879", followedAt: "Dec 06, 2026 8:44 am" },
+      { handle: "mkarthik24897", followedAt: "Dec 06, 2026 8:35 am" },
+      { handle: "balajisk2607", followedAt: "Dec 06, 2026 8:34 am" },
+      { handle: "mathankumarelectricalofficer", followedAt: "Dec 06, 2026 8:26 am" },
+      { handle: "villagefisherworld", followedAt: "Dec 06, 2026 8:23 am" },
+      { handle: "gokul_bsg", followedAt: "Dec 06, 2026 8:11 am" },
+      { handle: "rifaiadam68", followedAt: "Dec 06, 2026 8:04 am" },
+      { handle: "raju.201978", followedAt: "Dec 06, 2026 8:03 am" },
+      { handle: "ks41763", followedAt: "Dec 06, 2026 7:56 am" },
+      { handle: "rr161110", followedAt: "Dec 06, 2026 7:55 am" },
+      { handle: "saivarsha2420", followedAt: "Dec 06, 2026 7:55 am" },
+      { handle: "vengadesh4999", followedAt: "Dec 06, 2026 7:47 am" },
+      { handle: "pp2161452", followedAt: "Dec 06, 2026 7:43 am" },
+      { handle: "dillibabulng", followedAt: "Dec 06, 2026 7:39 am" },
+      { handle: "sonthoshsandy", followedAt: "Dec 06, 2026 7:38 am" },
+      { handle: "chithuchhithu", followedAt: "Dec 06, 2026 7:37 am" },
+      { handle: "sumesh_s_zumie", followedAt: "Dec 06, 2026 7:27 am" },
+      { handle: "_me_ash_drogan", followedAt: "Dec 06, 2026 7:22 am" },
+      { handle: "sampath.pna", followedAt: "Dec 06, 2026 7:21 am" },
+      { handle: "velu46243", followedAt: "Dec 06, 2026 7:21 am" },
+      { handle: "kumarjothi30", followedAt: "Dec 06, 2026 7:20 am" },
+      { handle: "govindha.raj.146", followedAt: "Dec 06, 2026 7:18 am" },
+      { handle: "smiley__kumar__kumar", followedAt: "Dec 06, 2026 7:12 am" },
+      { handle: "vasanthsaiyan", followedAt: "Dec 06, 2026 7:10 am" },
+      { handle: "t.j.dharaneesh158", followedAt: "Dec 06, 2026 7:04 am" },
+      { handle: "wanyyy._21", followedAt: "Dec 06, 2026 6:58 am" },
+      { handle: "prasanth10658", followedAt: "Dec 06, 2026 6:58 am" },
+      { handle: "worldboss008", followedAt: "Dec 06, 2026 6:53 am" },
+      { handle: "francisxavier9673", followedAt: "Dec 06, 2026 6:49 am" },
+      { handle: "zebra_9690590", followedAt: "Dec 06, 2026 6:49 am" },
+      { handle: "salthiyermuhammethu", followedAt: "Dec 06, 2026 6:35 am" },
+      { handle: "jai_kishor___", followedAt: "Dec 06, 2026 6:29 am" },
+      { handle: "tmag17291729", followedAt: "Dec 06, 2026 6:19 am" },
+      { handle: "angel.sounds.161", followedAt: "Dec 06, 2026 6:19 am" },
+      { handle: "under_world_life_alone", followedAt: "Dec 06, 2026 6:07 am" },
+      { handle: "john_kennedy_i", followedAt: "Dec 06, 2026 6:04 am" },
+      { handle: "barathsp95", followedAt: "Dec 06, 2026 5:55 am" },
+      { handle: "m.palanisamy.satte", followedAt: "Dec 06, 2026 5:50 am" },
+      { handle: "vinod973588", followedAt: "Dec 06, 2026 5:50 am" },
+      { handle: "avinashcalldrivers", followedAt: "Dec 06, 2026 5:48 am" },
+      { handle: "mrtmn.001", followedAt: "Dec 06, 2026 5:47 am" },
+      { handle: "yusaiyusai61", followedAt: "Dec 06, 2026 5:37 am" },
+      { handle: "parthasarathyganeshan", followedAt: "Dec 06, 2026 5:33 am" },
+      { handle: "_ragu_x_", followedAt: "Dec 06, 2026 5:29 am" },
+      { handle: "raj604022", followedAt: "Dec 06, 2026 5:26 am" },
+      { handle: "t.thangapndian", followedAt: "Dec 06, 2026 5:15 am" },
+      { handle: "hari_kathir", followedAt: "Dec 06, 2026 5:12 am" },
+      { handle: "giritharan1307", followedAt: "Dec 06, 2026 5:10 am" },
+      { handle: "alhudasofas", followedAt: "Dec 06, 2026 4:59 am" },
+      { handle: "arundavid756", followedAt: "Dec 06, 2026 4:51 am" },
+      { handle: "kavindran38", followedAt: "Dec 06, 2026 4:36 am" },
+      { handle: "saraavanan5078", followedAt: "Dec 06, 2026 4:32 am" },
+      { handle: "sathesh_arumugam", followedAt: "Dec 06, 2026 4:30 am" },
+      { handle: "vk_creations0001", followedAt: "Dec 06, 2026 4:23 am" },
+      { handle: "seker_6309", followedAt: "Dec 06, 2026 4:17 am" },
+      { handle: "jaganmohan2023", followedAt: "Dec 06, 2026 4:16 am" },
+      { handle: "janakiramuduk", followedAt: "Dec 06, 2026 4:10 am" },
+      { handle: "bimarau5", followedAt: "Dec 06, 2026 4:08 am" },
+      { handle: "senthilgeminisenthilgemini", followedAt: "Dec 06, 2026 4:01 am" },
+      { handle: "cheetah.6462492", followedAt: "Dec 06, 2026 3:53 am" },
+      { handle: "akamaraj20582", followedAt: "Dec 06, 2026 3:36 am" },
+      { handle: "first_thi_g_", followedAt: "Dec 06, 2026 3:32 am" },
+      { handle: "s_vijay003", followedAt: "Dec 06, 2026 3:31 am" },
+      { handle: "arul71600", followedAt: "Dec 06, 2026 3:28 am" },
+      { handle: "asifkamith", followedAt: "Dec 06, 2026 3:26 am" },
+      { handle: "sabharish_official", followedAt: "Dec 06, 2026 3:24 am" },
+      { handle: "its_me_arun_kumar007", followedAt: "Dec 06, 2026 3:19 am" },
+      { handle: "marikarthik2023", followedAt: "Dec 06, 2026 3:11 am" },
+      { handle: "n05361153", followedAt: "Dec 06, 2026 3:06 am" },
+      { handle: "praksh49432", followedAt: "Dec 06, 2026 3:05 am" },
+      { handle: "makesh__5038", followedAt: "Dec 06, 2026 3:01 am" },
+      { handle: "meerankhanmeeran", followedAt: "Dec 06, 2026 3:00 am" },
+      { handle: "krishnam43896", followedAt: "Dec 06, 2026 2:58 am" },
+      { handle: "sadhusadhu244", followedAt: "Dec 06, 2026 2:49 am" },
+      { handle: "vijayvijayvk3", followedAt: "Dec 06, 2026 2:40 am" },
+      { handle: "revathi_suresh_24", followedAt: "Dec 06, 2026 2:36 am" },
+      { handle: "athu.athu.35513", followedAt: "Dec 06, 2026 2:35 am" },
+      { handle: "madhu__sindhu__143", followedAt: "Dec 06, 2026 2:35 am" },
+      { handle: "mr_unique.boy26", followedAt: "Dec 06, 2026 2:35 am" },
+      { handle: "thalaiva_raja", followedAt: "Dec 06, 2026 2:26 am" },
+      { handle: "asmathunisha6", followedAt: "Dec 06, 2026 2:25 am" },
+      { handle: "loganathanponnusamy3", followedAt: "Dec 06, 2026 1:17 am" },
+      { handle: "veera.kumarshettygar", followedAt: "Dec 06, 2026 1:08 am" },
+      { handle: "dhina_mccul2126", followedAt: "Dec 06, 2026 1:08 am" },
+      { handle: "donitta2026", followedAt: "Dec 06, 2026 12:57 am" },
+      { handle: "nik_mentzer", followedAt: "Dec 06, 2026 12:50 am" },
+      { handle: "murugesan_dgm", followedAt: "Dec 06, 2026 12:46 am" },
+      { handle: "sivasurya7512", followedAt: "Dec 06, 2026 12:19 am" },
+      { handle: "uliyils", followedAt: "Dec 06, 2026 12:11 am" },
+      { handle: "74.832548", followedAt: "Dec 06, 2026 12:10 am" },
+      { handle: "saravanang.saravanang.1614", followedAt: "Dec 05, 2026 11:51 pm" },
+      { handle: "azxem37", followedAt: "Dec 05, 2026 11:50 pm" },
+      { handle: "iyyappan1979", followedAt: "Dec 05, 2026 11:50 pm" },
+      { handle: "sanka__sivaa", followedAt: "Dec 05, 2026 11:47 pm" },
+      { handle: "ravi_s_prasath", followedAt: "Dec 05, 2026 11:36 pm" },
+      { handle: "ragumaran87", followedAt: "Dec 05, 2026 11:35 pm" },
+      { handle: "jebarajpkm21gmail.com7", followedAt: "Dec 05, 2026 11:33 pm" },
+      { handle: "vlppbrothers", followedAt: "Dec 05, 2026 11:28 pm" },
+      { handle: "saravana_bav", followedAt: "Dec 05, 2026 11:26 pm" },
+      { handle: "harihasini1812", followedAt: "Dec 05, 2026 11:26 pm" },
+      { handle: "jps_breeders", followedAt: "Dec 05, 2026 11:22 pm" },
+      { handle: "jeyasingh5343", followedAt: "Dec 05, 2026 11:15 pm" },
+      { handle: "periyasamype23", followedAt: "Dec 05, 2026 11:13 pm" },
+      { handle: "kirthisaran", followedAt: "Dec 05, 2026 11:13 pm" },
+      { handle: "nithin43836", followedAt: "Dec 05, 2026 11:12 pm" },
+      { handle: "suruthi50677", followedAt: "Dec 05, 2026 11:10 pm" },
+      { handle: "gobika332004", followedAt: "Dec 05, 2026 11:09 pm" },
+      { handle: "abdullak894", followedAt: "Dec 05, 2026 11:05 pm" },
+      { handle: "shaj_ahan1992", followedAt: "Dec 05, 2026 11:03 pm" },
+      { handle: "mmadash917", followedAt: "Dec 05, 2026 11:02 pm" },
+      { handle: "prithivi_raja_", followedAt: "Dec 05, 2026 11:01 pm" },
+      { handle: "its_ajith_____", followedAt: "Dec 05, 2026 11:01 pm" },
+      { handle: "sundartilesman555", followedAt: "Dec 05, 2026 10:59 pm" },
+      { handle: "ashashok5187", followedAt: "Dec 05, 2026 10:58 pm" },
+      { handle: "madhavan.k888", followedAt: "Dec 05, 2026 10:57 pm" },
+      { handle: "bala.manikandan.1990", followedAt: "Dec 05, 2026 10:55 pm" },
+      { handle: "ahamed_24680", followedAt: "Dec 05, 2026 10:55 pm" },
+      { handle: "asho.kkumardra1947", followedAt: "Dec 05, 2026 10:53 pm" },
+      { handle: "suresh528187", followedAt: "Dec 05, 2026 10:53 pm" },
+      { handle: "thyagu_3345", followedAt: "Dec 05, 2026 10:51 pm" },
+      { handle: "iekramhasan", followedAt: "Dec 05, 2026 10:51 pm" },
+      { handle: "mr_hellow_kitty_2.1", followedAt: "Dec 05, 2026 10:50 pm" },
+      { handle: "aseefmohammadasif", followedAt: "Dec 05, 2026 10:50 pm" },
+      { handle: "senthamiz144", followedAt: "Dec 05, 2026 10:49 pm" },
+      { handle: "shankarnarayansunnapuralla", followedAt: "Dec 05, 2026 10:47 pm" },
+      { handle: "ramraj.s.716", followedAt: "Dec 05, 2026 10:46 pm" },
+      { handle: "kathiravanrao531", followedAt: "Dec 05, 2026 10:45 pm" },
+      { handle: "edisonpradeep10", followedAt: "Dec 05, 2026 10:28 pm" },
+      { handle: "ramvijay9594", followedAt: "Dec 05, 2026 10:28 pm" },
+      { handle: "itzme_7dhoni", followedAt: "Dec 05, 2026 10:28 pm" },
+      { handle: "sam.krishnan", followedAt: "Dec 05, 2026 10:22 pm" },
+      { handle: "dhurai029", followedAt: "Dec 05, 2026 10:19 pm" },
+      { handle: "advocatelk1973", followedAt: "Dec 05, 2026 10:18 pm" },
+      { handle: "shameersk53", followedAt: "Dec 05, 2026 10:17 pm" },
+      { handle: "massbala3489", followedAt: "Dec 05, 2026 10:15 pm" },
+      { handle: "rx_lover_ravi55", followedAt: "Dec 05, 2026 10:10 pm" },
+      { handle: "diwakaranshyamala", followedAt: "Dec 05, 2026 9:53 pm" },
+      { handle: "athri_official_", followedAt: "Dec 05, 2026 9:52 pm" },
+      { handle: "saru.regmi.918041", followedAt: "Dec 05, 2026 9:29 pm" },
+      { handle: "mohanjpraba", followedAt: "Dec 05, 2026 9:25 pm" },
+      { handle: "maduraimani307", followedAt: "Dec 05, 2026 9:22 pm" },
+      { handle: "kongusivaprakash", followedAt: "Dec 05, 2026 9:21 pm" },
+      { handle: "ranjithranji1225", followedAt: "Dec 05, 2026 9:19 pm" },
+      { handle: "fomar2738", followedAt: "Dec 05, 2026 9:05 pm" },
+      { handle: "thangaraj.vetri", followedAt: "Dec 05, 2026 8:58 pm" },
+      { handle: "rajeshprrdrajesh", followedAt: "Dec 05, 2026 8:49 pm" },
+      { handle: "rosy.arjun", followedAt: "Dec 05, 2026 8:44 pm" },
+      { handle: "k_ramesh.56", followedAt: "Dec 05, 2026 8:37 pm" },
+      { handle: "san_jay_k08", followedAt: "Dec 05, 2026 8:33 pm" },
+      { handle: "01.267877", followedAt: "Dec 05, 2026 8:20 pm" },
+      { handle: "yuvanhema06", followedAt: "Dec 05, 2026 8:19 pm" },
+      { handle: "crazy_thaya", followedAt: "Dec 05, 2026 8:01 pm" },
+      { handle: "dhilipkumar8499", followedAt: "Dec 05, 2026 7:41 pm" },
+      { handle: "tec_venkat", followedAt: "Dec 05, 2026 7:40 pm" },
+      { handle: "19.472888", followedAt: "Dec 05, 2026 7:39 pm" },
+      { handle: "kavi.yakutty25", followedAt: "Dec 05, 2026 7:39 pm" },
+      { handle: "_mr.ja_offl_", followedAt: "Dec 05, 2026 7:32 pm" },
+      { handle: "vickyvignesh3738", followedAt: "Dec 05, 2026 6:59 pm" },
+      { handle: "trichy_as_pugal__45", followedAt: "Dec 05, 2026 6:52 pm" },
+      { handle: "s.jothimani_1995", followedAt: "Dec 05, 2026 6:48 pm" },
+      { handle: "abdullah278959", followedAt: "Dec 05, 2026 6:39 pm" },
+      { handle: "heyy_dhxrxx", followedAt: "Dec 05, 2026 6:33 pm" },
+      { handle: "gopichandi2024", followedAt: "Dec 05, 2026 6:33 pm" },
+      { handle: "zod_free_fire", followedAt: "Dec 05, 2026 6:26 pm" },
+      { handle: "rajgowtham130", followedAt: "Dec 05, 2026 6:17 pm" },
+      { handle: "thiyagu.ammu.777", followedAt: "Dec 05, 2026 6:15 pm" },
+      { handle: "shafimustak", followedAt: "Dec 05, 2026 6:12 pm" },
+      { handle: "velu.doit", followedAt: "Dec 05, 2026 6:07 pm" },
+      { handle: "govinthraj.8748", followedAt: "Dec 05, 2026 6:06 pm" },
+      { handle: "its_me_bs3_lover", followedAt: "Dec 05, 2026 6:05 pm" },
+      { handle: "manojbheema6", followedAt: "Dec 05, 2026 6:02 pm" },
+      { handle: "tnusrb__2027", followedAt: "Dec 05, 2026 5:51 pm" },
+      { handle: "eshwarcars", followedAt: "Dec 05, 2026 5:38 pm" },
+      { handle: "sriram84410", followedAt: "Dec 05, 2026 5:33 pm" },
+      { handle: "santhosh_single_s_s_s", followedAt: "Dec 05, 2026 5:30 pm" },
+      { handle: "muruganmurali123", followedAt: "Dec 05, 2026 5:20 pm" },
+      { handle: "rajaparthiban7626", followedAt: "Dec 05, 2026 5:20 pm" },
+      { handle: "r.g_ram", followedAt: "Dec 05, 2026 5:09 pm" },
+      { handle: "pa.ndian5691", followedAt: "Dec 05, 2026 4:45 pm" },
+      { handle: "munivel5019", followedAt: "Dec 05, 2026 4:05 pm" },
+      { handle: "mohanpriya465", followedAt: "Dec 05, 2026 3:56 pm" },
+      { handle: "marimuthu78715", followedAt: "Dec 05, 2026 3:13 pm" },
+      { handle: "_r_m_d_k_i_n_g_", followedAt: "Dec 05, 2026 2:58 pm" },
+      { handle: "dgkodhandam", followedAt: "Dec 05, 2026 1:48 pm" },
+      { handle: "surya4999babu", followedAt: "Dec 05, 2026 12:46 pm" },
+      { handle: "priya_princessfuzzie23", followedAt: "Dec 05, 2026 12:15 pm" },
+      { handle: "chinnasami.cm", followedAt: "Dec 05, 2026 11:49 am" },
+      { handle: "vijaykumaran280", followedAt: "Dec 05, 2026 11:19 am" },
+      { handle: "karunakaran_000", followedAt: "Dec 05, 2026 11:18 am" },
+      { handle: "uma.maheswari.sivakumar", followedAt: "Dec 05, 2026 11:08 am" },
+      { handle: "sathishgpou", followedAt: "Dec 05, 2026 11:07 am" },
+      { handle: "sanjeevi2757", followedAt: "Dec 05, 2026 11:04 am" },
+      { handle: "chinnarajgowtham", followedAt: "Dec 05, 2026 10:44 am" },
+      { handle: "skumarbluedart", followedAt: "Dec 05, 2026 10:35 am" },
+      { handle: "itz_raghul_33", followedAt: "Dec 05, 2026 10:25 am" },
+      { handle: "sabari_r_a_n_d_y", followedAt: "Dec 05, 2026 10:22 am" },
+      { handle: "khanbairose88", followedAt: "Dec 05, 2026 9:58 am" },
+      { handle: "mugundhakanishka", followedAt: "Dec 05, 2026 9:47 am" },
+      { handle: "harihari5737", followedAt: "Dec 05, 2026 9:38 am" },
+      { handle: "svtdineshkumar1985", followedAt: "Dec 05, 2026 9:35 am" },
+      { handle: "prince_elavarasan26", followedAt: "Dec 05, 2026 9:35 am" },
+      { handle: "shadowluxe__5", followedAt: "Dec 05, 2026 9:31 am" },
+      { handle: "ushen209", followedAt: "Dec 05, 2026 9:30 am" },
+      { handle: "paiya_choww_143", followedAt: "Dec 05, 2026 9:28 am" },
+      { handle: "ghns_brothers", followedAt: "Dec 05, 2026 9:22 am" },
+      { handle: "shanmugasundaram.p.31", followedAt: "Dec 05, 2026 9:03 am" },
+      { handle: "manikandanmanikandan65846", followedAt: "Dec 05, 2026 8:59 am" },
+      { handle: "ramaraj82996", followedAt: "Dec 05, 2026 8:56 am" },
+      { handle: "sabari_ammu_ks", followedAt: "Dec 05, 2026 8:54 am" },
+      { handle: "md_ali_ai_creations", followedAt: "Dec 05, 2026 8:43 am" },
+      { handle: "vickjack2026", followedAt: "Dec 05, 2026 8:43 am" },
+      { handle: "althafpas", followedAt: "Dec 05, 2026 8:33 am" },
+      { handle: "vayalaibabu", followedAt: "Dec 05, 2026 8:31 am" },
+      { handle: "yogesh.svks20122022", followedAt: "Dec 05, 2026 8:30 am" },
+      { handle: "jayapal.a.g", followedAt: "Dec 05, 2026 8:24 am" },
+      { handle: "rohini7296", followedAt: "Dec 05, 2026 8:22 am" },
+      { handle: "manikandan91666_143", followedAt: "Dec 05, 2026 8:20 am" },
+      { handle: "sivamayamkarthi", followedAt: "Dec 05, 2026 8:15 am" },
+      { handle: "dkali584", followedAt: "Dec 05, 2026 8:11 am" },
+      { handle: "chandrusarasu4", followedAt: "Dec 05, 2026 8:10 am" },
+      { handle: "boopathy3989", followedAt: "Dec 05, 2026 8:09 am" },
+      { handle: "ksarveshsirissh", followedAt: "Dec 05, 2026 8:08 am" },
+      { handle: "maranam850", followedAt: "Dec 05, 2026 7:59 am" },
+      { handle: "pirathapnithya", followedAt: "Dec 05, 2026 7:52 am" },
+      { handle: "tvk_monish_128", followedAt: "Dec 05, 2026 7:50 am" },
+      { handle: "appuchinnathambi", followedAt: "Dec 05, 2026 7:48 am" },
+      { handle: "smartpicker_dinesh", followedAt: "Dec 05, 2026 7:44 am" },
+      { handle: "rakshan.97", followedAt: "Dec 05, 2026 7:34 am" },
+      { handle: "gganesansri1979", followedAt: "Dec 05, 2026 7:30 am" },
+      { handle: "smilingprincess_715", followedAt: "Dec 05, 2026 7:26 am" },
+      { handle: "sasiptm84", followedAt: "Dec 05, 2026 7:25 am" },
+      { handle: "narayanswami7480", followedAt: "Dec 05, 2026 7:19 am" },
+      { handle: "abdulla.nowshad", followedAt: "Dec 05, 2026 7:16 am" },
+      { handle: "manishilu.5792", followedAt: "Dec 05, 2026 7:13 am" },
+      { handle: "__im_mxni_", followedAt: "Dec 05, 2026 7:11 am" },
+      { handle: "rekharekha8453", followedAt: "Dec 05, 2026 7:09 am" },
+      { handle: "kumar_meehal", followedAt: "Dec 05, 2026 7:00 am" },
+      { handle: "kartikeyan_2020", followedAt: "Dec 05, 2026 6:59 am" },
+      { handle: "manisasi.sasikaran", followedAt: "Dec 05, 2026 6:51 am" },
+      { handle: "susankumari236", followedAt: "Dec 05, 2026 6:46 am" },
+      { handle: "sheru_bhai_familys", followedAt: "Dec 05, 2026 6:30 am" },
+      { handle: "_mohana_26081976", followedAt: "Dec 05, 2026 6:29 am" },
+      { handle: "sk_djan", followedAt: "Dec 05, 2026 6:29 am" },
+      { handle: "vellingiri_murugesan", followedAt: "Dec 05, 2026 6:28 am" },
+      { handle: "xavier.5749", followedAt: "Dec 05, 2026 6:27 am" },
+      { handle: "dhinakar_msd7", followedAt: "Dec 05, 2026 6:26 am" },
+      { handle: "kungumalakshmi7", followedAt: "Dec 05, 2026 6:24 am" },
+      { handle: "its_me_bensiger", followedAt: "Dec 05, 2026 6:22 am" },
+      { handle: "usmanpoovai", followedAt: "Dec 05, 2026 6:20 am" },
+      { handle: "karthik_sambathkumar", followedAt: "Dec 05, 2026 6:19 am" },
+      { handle: "yadukrishnan_1997", followedAt: "Dec 05, 2026 6:18 am" },
+      { handle: "smileyshinchan", followedAt: "Dec 05, 2026 6:14 am" },
+      { handle: "massb_eutyspa", followedAt: "Dec 05, 2026 6:11 am" },
+      { handle: "xx_rajasekar.r", followedAt: "Dec 05, 2026 6:10 am" },
+      { handle: "sivanagulan8", followedAt: "Dec 05, 2026 6:08 am" },
+      { handle: "k.senthilgpd", followedAt: "Dec 05, 2026 6:05 am" },
+      { handle: "naadchiyaar", followedAt: "Dec 05, 2026 5:59 am" },
+      { handle: "shahul2832", followedAt: "Dec 05, 2026 5:56 am" },
+      { handle: "duraisamy183", followedAt: "Dec 05, 2026 5:56 am" },
+      { handle: "yathu2702", followedAt: "Dec 05, 2026 5:49 am" },
+      { handle: "dharshan_xh", followedAt: "Dec 05, 2026 5:48 am" },
+      { handle: "turtle.7997704", followedAt: "Dec 05, 2026 5:48 am" },
+      { handle: "vijaay__ganapathi13", followedAt: "Dec 05, 2026 5:45 am" },
+      { handle: "runningintomask_", followedAt: "Dec 05, 2026 5:43 am" },
+      { handle: "jegatheeswaran4377", followedAt: "Dec 05, 2026 5:41 am" },
+      { handle: "kmcganeshan", followedAt: "Dec 05, 2026 5:40 am" },
+      { handle: "smk_thala_karthi77", followedAt: "Dec 05, 2026 5:39 am" },
+      { handle: "palanikumar4672", followedAt: "Dec 05, 2026 5:39 am" },
+      { handle: "lakshmanan36973", followedAt: "Dec 05, 2026 5:38 am" },
+      { handle: "anandrajdurai", followedAt: "Dec 05, 2026 5:37 am" },
+      { handle: "prasanna_8313", followedAt: "Dec 05, 2026 5:36 am" },
+      { handle: "jamunezh_krizhna", followedAt: "Dec 05, 2026 5:36 am" },
+      { handle: "k.p.r.347", followedAt: "Dec 05, 2026 5:34 am" },
+      { handle: "riyazahmed5022gmail.com1", followedAt: "Dec 05, 2026 5:33 am" },
+      { handle: "thiru_official_90", followedAt: "Dec 05, 2026 5:29 am" },
+      { handle: "murugesan90354", followedAt: "Dec 05, 2026 5:28 am" },
+      { handle: "53.014941", followedAt: "Dec 05, 2026 5:22 am" },
+      { handle: "spartan_riyaz_", followedAt: "Dec 05, 2026 5:20 am" },
+      { handle: "s_r_i74958", followedAt: "Dec 05, 2026 5:20 am" },
+      { handle: "pauljabez1806", followedAt: "Dec 05, 2026 5:19 am" },
+      { handle: "safiullahrose143", followedAt: "Dec 05, 2026 5:18 am" },
+      { handle: "md425255", followedAt: "Dec 05, 2026 5:18 am" },
+      { handle: "nepponeppoliyan", followedAt: "Dec 05, 2026 5:17 am" },
+      { handle: "kutty_dilli2006", followedAt: "Dec 05, 2026 5:17 am" },
+      { handle: "itz._.me._.mystic._.lover", followedAt: "Dec 05, 2026 5:12 am" },
+      { handle: "anbu_ishwarya", followedAt: "Dec 05, 2026 5:03 am" },
+      { handle: "jp_josephpurushoth", followedAt: "Dec 05, 2026 5:02 am" },
+      { handle: "jillusan05", followedAt: "Dec 05, 2026 5:01 am" },
+      { handle: "dinesh704782", followedAt: "Dec 05, 2026 4:59 am" },
+      { handle: "sathya.sp.967422", followedAt: "Dec 05, 2026 4:57 am" },
+      { handle: "arom.aa78", followedAt: "Dec 05, 2026 4:50 am" },
+      { handle: "mayakannan2345", followedAt: "Dec 05, 2026 4:47 am" },
+      { handle: "itz__me__assian_official", followedAt: "Dec 05, 2026 4:45 am" },
+      { handle: "jameeeeii", followedAt: "Dec 05, 2026 4:44 am" },
+      { handle: "nilanagarajan90", followedAt: "Dec 05, 2026 4:44 am" },
+      { handle: "jijo8522", followedAt: "Dec 05, 2026 4:43 am" },
+      { handle: "its_me_sheik_2009", followedAt: "Dec 05, 2026 4:42 am" },
+      { handle: "thalapriyan7", followedAt: "Dec 05, 2026 4:40 am" },
+      { handle: "itz_kutty_jp", followedAt: "Dec 05, 2026 4:39 am" },
+      { handle: "_rajesh_2_6", followedAt: "Dec 05, 2026 4:39 am" },
+      { handle: "itz._.gowthami._.30", followedAt: "Dec 05, 2026 4:36 am" },
+      { handle: "smileymohammed50", followedAt: "Dec 05, 2026 4:34 am" },
+      { handle: "clau.d5462", followedAt: "Dec 05, 2026 4:32 am" },
+      { handle: "s.sudharsan268", followedAt: "Dec 05, 2026 4:31 am" },
+      { handle: "narayanan34420", followedAt: "Dec 05, 2026 4:28 am" },
+      { handle: "lawrence_17z", followedAt: "Dec 05, 2026 4:27 am" },
+      { handle: "raa._chandru", followedAt: "Dec 05, 2026 4:26 am" },
+      { handle: "ma.hendran4261", followedAt: "Dec 05, 2026 4:23 am" },
+      { handle: "rqnboopathi", followedAt: "Dec 05, 2026 4:22 am" },
+      { handle: "purushothamanrajagopal", followedAt: "Dec 05, 2026 4:22 am" },
+      { handle: "nirmalar8", followedAt: "Dec 05, 2026 4:21 am" },
+      { handle: "madhan_tn65_official", followedAt: "Dec 05, 2026 4:20 am" },
+      { handle: "ragavan4051", followedAt: "Dec 05, 2026 4:18 am" },
+      { handle: "srinivasan5652", followedAt: "Dec 05, 2026 4:18 am" },
+      { handle: "blackangel_1112", followedAt: "Dec 05, 2026 4:18 am" },
+      { handle: "arunuma213", followedAt: "Dec 05, 2026 4:15 am" },
+      { handle: "rknagarhussain", followedAt: "Dec 05, 2026 4:15 am" },
+      { handle: "mr_dare_devil189", followedAt: "Dec 05, 2026 4:14 am" },
+      { handle: "____just_me_sunil", followedAt: "Dec 05, 2026 4:13 am" },
+      { handle: "sdineshkumar1005", followedAt: "Dec 05, 2026 4:13 am" },
+      { handle: "elayarajaben17", followedAt: "Dec 05, 2026 4:13 am" },
+      { handle: "chinnalove05", followedAt: "Dec 05, 2026 4:12 am" },
+      { handle: "santhosh26163", followedAt: "Dec 05, 2026 4:11 am" },
+      { handle: "nawazbaai", followedAt: "Dec 05, 2026 4:10 am" },
+      { handle: "mvenkatesan99403", followedAt: "Dec 05, 2026 4:10 am" },
+      { handle: "chandrarajgnanaraj", followedAt: "Dec 05, 2026 4:09 am" },
+      { handle: "tvmashokkumar", followedAt: "Dec 05, 2026 4:08 am" },
+      { handle: "poomaaransethupathi", followedAt: "Dec 05, 2026 4:08 am" },
+      { handle: "abnverse_07", followedAt: "Dec 05, 2026 4:06 am" },
+      { handle: "abinandhu6610", followedAt: "Dec 05, 2026 4:06 am" },
+      { handle: "damo.dharan.3386585", followedAt: "Dec 05, 2026 4:04 am" },
+      { handle: "sakthivijay123", followedAt: "Dec 05, 2026 4:04 am" },
+      { handle: "chithambaramsiva", followedAt: "Dec 05, 2026 4:04 am" },
+      { handle: "sudha_rsan21052001", followedAt: "Dec 05, 2026 4:04 am" },
+      { handle: "dhanalashmiajith213", followedAt: "Dec 05, 2026 4:03 am" },
+      { handle: "dineshkumarmohan1991", followedAt: "Dec 05, 2026 4:03 am" },
+      { handle: "ff_gwal_.offi", followedAt: "Dec 05, 2026 4:02 am" },
+      { handle: "priyadharshan.11", followedAt: "Dec 05, 2026 4:02 am" },
+      { handle: "udhaya_ammu_2411", followedAt: "Dec 05, 2026 4:00 am" },
+      { handle: "chandranganesh84", followedAt: "Dec 05, 2026 3:59 am" },
+      { handle: "kareem__smiley__", followedAt: "Dec 05, 2026 3:57 am" },
+      { handle: "vijayragul345", followedAt: "Dec 05, 2026 3:51 am" },
+      { handle: "cashify_t_nagar_chennai", followedAt: "Dec 05, 2026 3:50 am" },
+      { handle: "maniarasan4151", followedAt: "Dec 05, 2026 3:45 am" },
+      { handle: "manojbabu11", followedAt: "Dec 05, 2026 3:43 am" },
+      { handle: "anna_the_hero", followedAt: "Dec 05, 2026 3:40 am" },
+      { handle: "kannan21042026", followedAt: "Dec 05, 2026 3:38 am" },
+      { handle: "shagul4163", followedAt: "Dec 05, 2026 3:35 am" },
+      { handle: "anjel_9520", followedAt: "Dec 05, 2026 3:35 am" },
+      { handle: "g.mohamedshakiali", followedAt: "Dec 05, 2026 3:35 am" },
+      { handle: "blackbees_couple__", followedAt: "Dec 05, 2026 3:35 am" },
+      { handle: "auxiliabruno580", followedAt: "Dec 05, 2026 3:33 am" },
+      { handle: "akshaya98334", followedAt: "Dec 05, 2026 3:28 am" },
+      { handle: "arunak_1995", followedAt: "Dec 05, 2026 3:26 am" },
+      { handle: "surendran41977", followedAt: "Dec 05, 2026 3:26 am" },
+      { handle: "abrarkrr", followedAt: "Dec 05, 2026 3:22 am" },
+      { handle: "gopi.shankar1986", followedAt: "Dec 05, 2026 3:19 am" },
+      { handle: "suha.xzt7", followedAt: "Dec 05, 2026 3:18 am" },
+      { handle: "pbalaji229", followedAt: "Dec 05, 2026 3:14 am" },
+      { handle: "tamila8428", followedAt: "Dec 05, 2026 3:13 am" },
+      { handle: "muttiyur_v_c_k_raghu", followedAt: "Dec 05, 2026 3:06 am" },
+      { handle: "raj232854", followedAt: "Dec 05, 2026 3:05 am" },
+      { handle: "fahathfahath827", followedAt: "Dec 05, 2026 3:05 am" },
+      { handle: "ma.has6327", followedAt: "Dec 05, 2026 2:58 am" },
+      { handle: "perarasan___", followedAt: "Dec 05, 2026 2:51 am" },
+      { handle: "karthika_guna_pattu", followedAt: "Dec 05, 2026 2:40 am" },
+      { handle: "ashoksk402", followedAt: "Dec 05, 2026 2:22 am" },
+      { handle: "as.san81", followedAt: "Dec 05, 2026 2:16 am" },
+      { handle: "shibana_shareef", followedAt: "Dec 05, 2026 2:14 am" },
+      { handle: "kurinjiselvan177", followedAt: "Dec 05, 2026 2:14 am" },
+      { handle: "itz_selvam_a", followedAt: "Dec 05, 2026 2:06 am" },
+      { handle: "johnsonkallarakkal", followedAt: "Dec 05, 2026 2:03 am" },
+      { handle: "amanulla6244", followedAt: "Dec 05, 2026 1:55 am" },
+      { handle: "kamarajr718", followedAt: "Dec 05, 2026 1:53 am" },
+      { handle: "ziyadh_29", followedAt: "Dec 05, 2026 1:41 am" },
+      { handle: "natural_butty_vivasayam", followedAt: "Dec 05, 2026 1:35 am" },
+      { handle: "karthikkathi7402", followedAt: "Dec 05, 2026 1:24 am" },
+      { handle: "sedhu1993", followedAt: "Dec 05, 2026 1:06 am" },
+      { handle: "ashok5930673", followedAt: "Dec 05, 2026 1:05 am" },
+      { handle: "spartan_prince_of_sparta", followedAt: "Dec 05, 2026 1:02 am" },
+      { handle: "praveen_kumar_v", followedAt: "Dec 05, 2026 12:52 am" },
+      { handle: "hithayathulla88", followedAt: "Dec 05, 2026 12:48 am" },
+      { handle: "rajesh2446250", followedAt: "Dec 05, 2026 12:18 am" },
+      { handle: "veluking348", followedAt: "Dec 05, 2026 12:17 am" },
+      { handle: "rameshbabu.pandurangan.96", followedAt: "Dec 05, 2026 12:12 am" },
+      { handle: "tvk_aswath_18", followedAt: "Dec 05, 2026 12:05 am" },
+      { handle: "a.murugan89", followedAt: "Dec 05, 2026 12:05 am" },
+      { handle: "logu_official279", followedAt: "Dec 04, 2026 11:59 pm" },
+      { handle: "vinothkumarapril24", followedAt: "Dec 04, 2026 11:47 pm" },
+      { handle: "jaya.prakash.98031", followedAt: "Dec 04, 2026 11:45 pm" },
+      { handle: "vixhnu__18", followedAt: "Dec 04, 2026 11:28 pm" },
+      { handle: "abdulrahman_noufel", followedAt: "Dec 04, 2026 11:21 pm" },
+      { handle: "appuchandra5", followedAt: "Dec 04, 2026 10:53 pm" },
+      { handle: "successmobiletheni", followedAt: "Dec 04, 2026 10:37 pm" },
+      { handle: "premnath6585", followedAt: "Dec 04, 2026 10:33 pm" },
+      { handle: "aarun_munna_official", followedAt: "Dec 04, 2026 10:23 pm" },
+      { handle: "itz.__.me.__.senthil_7", followedAt: "Dec 04, 2026 10:16 pm" },
+      { handle: "greenking58", followedAt: "Dec 04, 2026 10:11 pm" },
+      { handle: "rajpandi1671", followedAt: "Dec 04, 2026 10:10 pm" },
+      { handle: "mayan7375", followedAt: "Dec 04, 2026 10:06 pm" },
+      { handle: "sumathi93146", followedAt: "Dec 04, 2026 9:52 pm" },
+      { handle: "mohancithra5761", followedAt: "Dec 04, 2026 9:51 pm" },
+      { handle: "karalam77", followedAt: "Dec 04, 2026 9:22 pm" },
+      { handle: "rajamani7523", followedAt: "Dec 04, 2026 9:19 pm" },
+      { handle: "gokul_zr__", followedAt: "Dec 04, 2026 9:14 pm" },
+      { handle: "ayyappan652", followedAt: "Dec 04, 2026 8:45 pm" },
+      { handle: "centil92664", followedAt: "Dec 04, 2026 8:15 pm" },
+      { handle: "a_r_n.007", followedAt: "Dec 04, 2026 8:00 pm" },
+      { handle: "pandiammalsolaiappan", followedAt: "Dec 04, 2026 7:41 pm" },
+      { handle: "rasikmohamed232", followedAt: "Dec 04, 2026 7:37 pm" },
+      { handle: "zigzack_sara", followedAt: "Dec 04, 2026 7:28 pm" },
+      { handle: "balayuvanesh", followedAt: "Dec 04, 2026 7:25 pm" },
+      { handle: "s_harish_naidu", followedAt: "Dec 04, 2026 7:00 pm" },
+      { handle: "dina_pk_3015", followedAt: "Dec 04, 2026 6:49 pm" },
+      { handle: "angelramachandran7", followedAt: "Dec 04, 2026 6:31 pm" },
+      { handle: "amaranhari001", followedAt: "Dec 04, 2026 6:30 pm" },
+      { handle: "madhavanmaddy_45", followedAt: "Dec 04, 2026 6:04 pm" },
+      { handle: "maruthu_pandian_tn63_singleboy", followedAt: "Dec 04, 2026 5:55 pm" },
+      { handle: "annakapilan", followedAt: "Dec 04, 2026 5:49 pm" },
+      { handle: "aashik_xh", followedAt: "Dec 04, 2026 5:47 pm" },
+      { handle: "manikandan9523manikandan", followedAt: "Dec 04, 2026 5:46 pm" },
+      { handle: "gcsekarchinasekar", followedAt: "Dec 04, 2026 5:28 pm" },
+      { handle: "gangadevis7", followedAt: "Dec 04, 2026 5:27 pm" },
+      { handle: "arivarasan1982", followedAt: "Dec 04, 2026 5:22 pm" },
+      { handle: "___swaminathan", followedAt: "Dec 04, 2026 5:09 pm" },
+      { handle: "audisankaracanteen", followedAt: "Dec 04, 2026 5:06 pm" },
+      { handle: "mr_crazy_varun_05", followedAt: "Dec 04, 2026 4:58 pm" },
+      { handle: "kannaaathi", followedAt: "Dec 04, 2026 4:40 pm" },
+      { handle: "penguin.7896531", followedAt: "Dec 04, 2026 4:24 pm" },
+      { handle: "saravananagaram5456", followedAt: "Dec 04, 2026 4:23 pm" },
+      { handle: "leo007775", followedAt: "Dec 04, 2026 1:13 pm" },
+      { handle: "thena_ganesh", followedAt: "Dec 04, 2026 1:02 pm" },
+      { handle: "don_sudha_46_", followedAt: "Dec 04, 2026 12:23 pm" },
+      { handle: "mohmmaedfajid", followedAt: "Dec 04, 2026 12:19 pm" },
+      { handle: "harikarthick_7900", followedAt: "Dec 04, 2026 12:13 pm" },
+      { handle: "x___glxsyyy___rose___44", followedAt: "Dec 04, 2026 11:51 am" },
+      { handle: "anbazhagan6010", followedAt: "Dec 04, 2026 11:45 am" },
+      { handle: "ctlarun", followedAt: "Dec 04, 2026 11:03 am" },
+      { handle: "mariyappan22933", followedAt: "Dec 04, 2026 10:36 am" },
+      { handle: "vengatesan6751", followedAt: "Dec 04, 2026 10:20 am" },
+      { handle: "abdulrahmann963", followedAt: "Dec 04, 2026 10:20 am" },
+      { handle: "tiraavls", followedAt: "Dec 04, 2026 10:18 am" },
+      { handle: "sk5521073", followedAt: "Dec 04, 2026 10:12 am" },
+      { handle: "the_waker_27", followedAt: "Dec 04, 2026 10:08 am" },
+      { handle: "jjvi_jayvijay", followedAt: "Dec 04, 2026 10:04 am" },
+      { handle: "sweet_prince_1426", followedAt: "Dec 04, 2026 10:01 am" },
+      { handle: "jafarullahumais", followedAt: "Dec 04, 2026 9:59 am" },
+      { handle: "valarmathi6000", followedAt: "Dec 04, 2026 9:42 am" },
+      { handle: "aj_ithkumar1353", followedAt: "Dec 04, 2026 9:39 am" },
+      { handle: "jaikrishna.r", followedAt: "Dec 04, 2026 9:35 am" },
+      { handle: "nagaraj0487", followedAt: "Dec 04, 2026 9:33 am" },
+      { handle: "ganeshganesh8780", followedAt: "Dec 04, 2026 9:27 am" },
+      { handle: "arun_kumar_199010", followedAt: "Dec 04, 2026 9:24 am" },
+      { handle: "zahidnzyeem", followedAt: "Dec 04, 2026 9:23 am" },
+      { handle: "__rasagulla_boi__", followedAt: "Dec 04, 2026 9:21 am" },
+      { handle: "yoganantham_vastu", followedAt: "Dec 04, 2026 9:20 am" },
+      { handle: "natesan.natesan.3158652", followedAt: "Dec 04, 2026 9:17 am" },
+      { handle: "dhandapani.m34", followedAt: "Dec 04, 2026 9:16 am" },
+      { handle: "ghostriderrajkumar", followedAt: "Dec 04, 2026 9:15 am" },
+      { handle: "sarathkumar9325", followedAt: "Dec 04, 2026 9:04 am" },
+      { handle: "akajithkumarc6293", followedAt: "Dec 04, 2026 8:57 am" },
+      { handle: "perumalramaiah", followedAt: "Dec 04, 2026 8:56 am" },
+      { handle: "amose502", followedAt: "Dec 04, 2026 8:47 am" },
+      { handle: "ak_vlogs_1994", followedAt: "Dec 04, 2026 8:46 am" },
+      { handle: "shakthi_gree_raj", followedAt: "Dec 04, 2026 8:35 am" },
+      { handle: "rajubhai_07_92", followedAt: "Dec 04, 2026 8:30 am" },
+      { handle: "nnagarsamy", followedAt: "Dec 04, 2026 8:18 am" },
+      { handle: "suji64216", followedAt: "Dec 04, 2026 8:12 am" },
+      { handle: "elumalaielumalai3784", followedAt: "Dec 04, 2026 8:03 am" },
+      { handle: "suresh.suresh.14606", followedAt: "Dec 04, 2026 8:02 am" },
+      { handle: "muhammad.fahadddd", followedAt: "Dec 04, 2026 8:01 am" },
+      { handle: "__saxndyzz._ofxy_38_", followedAt: "Dec 04, 2026 8:00 am" },
+      { handle: "ramasubramaniyan769", followedAt: "Dec 04, 2026 7:39 am" },
+      { handle: "snow__king._.03", followedAt: "Dec 04, 2026 7:37 am" },
+      { handle: "cyrilseba", followedAt: "Dec 04, 2026 7:36 am" },
+      { handle: "senthilkumarans507", followedAt: "Dec 04, 2026 7:32 am" },
+      { handle: "prabharathika663", followedAt: "Dec 04, 2026 7:29 am" },
+      { handle: "venkateshgvrgvr", followedAt: "Dec 04, 2026 7:25 am" },
+      { handle: "nandha5113", followedAt: "Dec 04, 2026 7:21 am" },
+      { handle: "dhinakar_.18", followedAt: "Dec 04, 2026 7:17 am" },
+      { handle: "786ramakrishnan__", followedAt: "Dec 04, 2026 7:17 am" },
+      { handle: "a.k.v.vijay", followedAt: "Dec 04, 2026 7:13 am" },
+      { handle: "praka_rgp_", followedAt: "Dec 04, 2026 7:09 am" },
+      { handle: "elangoelongovan", followedAt: "Dec 04, 2026 7:06 am" },
+      { handle: "sdayalan088", followedAt: "Dec 04, 2026 7:06 am" },
+      { handle: "paviprakash8994", followedAt: "Dec 04, 2026 7:01 am" },
+      { handle: "kuralarasankuralyugan", followedAt: "Dec 04, 2026 6:47 am" },
+      { handle: "g.a.devi8", followedAt: "Dec 04, 2026 6:44 am" },
+      { handle: "ramesh1431", followedAt: "Dec 04, 2026 6:37 am" },
+      { handle: "rajasubramanuiam", followedAt: "Dec 04, 2026 6:32 am" },
+      { handle: "thankaraj5504", followedAt: "Dec 04, 2026 6:15 am" },
+      { handle: "anb4774", followedAt: "Dec 04, 2026 6:12 am" },
+      { handle: "kavii1106", followedAt: "Dec 04, 2026 6:08 am" },
+      { handle: "anandnolambur", followedAt: "Dec 04, 2026 6:06 am" },
+      { handle: "pudugai_rathnam__143", followedAt: "Dec 04, 2026 5:51 am" },
+      { handle: "prashanthdhanya3", followedAt: "Dec 04, 2026 5:51 am" },
+      { handle: "dinosaur.85872530", followedAt: "Dec 04, 2026 5:46 am" },
+      { handle: "ramsanjayy", followedAt: "Dec 04, 2026 5:34 am" },
+      { handle: "jasvika_sabeersh", followedAt: "Dec 04, 2026 5:30 am" },
+      { handle: "sash.ilaya", followedAt: "Dec 04, 2026 5:23 am" },
+      { handle: "craja369", followedAt: "Dec 04, 2026 5:22 am" },
+      { handle: "yogivenkatesan", followedAt: "Dec 04, 2026 5:20 am" },
+      { handle: "zuriazeez", followedAt: "Dec 04, 2026 5:13 am" },
+      { handle: "__matih_koalr_bor_84", followedAt: "Dec 04, 2026 5:09 am" },
+      { handle: "ganesan._.ramya._.77", followedAt: "Dec 04, 2026 5:07 am" },
+      { handle: "kannan.crd", followedAt: "Dec 04, 2026 5:07 am" },
+      { handle: "arun72805", followedAt: "Dec 04, 2026 5:00 am" },
+      { handle: "ekan_51", followedAt: "Dec 04, 2026 4:59 am" },
+      { handle: "metatron2352", followedAt: "Dec 04, 2026 4:54 am" },
+      { handle: "arulkumar34030", followedAt: "Dec 04, 2026 4:51 am" },
+      { handle: "senthilkumar996528", followedAt: "Dec 04, 2026 4:47 am" },
+      { handle: "sarav.anan524", followedAt: "Dec 04, 2026 4:35 am" },
+      { handle: "karthi21904", followedAt: "Dec 04, 2026 4:29 am" },
+      { handle: "tccawangan", followedAt: "Dec 04, 2026 4:26 am" },
+      { handle: "raju182683", followedAt: "Dec 04, 2026 4:25 am" },
+      { handle: "_boy_singl_boy", followedAt: "Dec 04, 2026 4:24 am" },
+      { handle: "jsdssn", followedAt: "Dec 04, 2026 4:19 am" },
+      { handle: "manir.4", followedAt: "Dec 04, 2026 4:15 am" },
+      { handle: "vithushshana", followedAt: "Dec 04, 2026 4:10 am" },
+      { handle: "_diary.of.sanjuuhh_", followedAt: "Dec 04, 2026 4:04 am" },
+      { handle: "snathiyasnathiya044", followedAt: "Dec 04, 2026 3:58 am" },
+      { handle: "sharath_reachme", followedAt: "Dec 04, 2026 3:43 am" },
+      { handle: "vigneshbala70", followedAt: "Dec 04, 2026 3:28 am" },
+      { handle: "uppili56", followedAt: "Dec 04, 2026 3:26 am" },
+      { handle: "itzz_2k_madhan_46", followedAt: "Dec 04, 2026 3:23 am" },
+      { handle: "yuvan_fan___4273", followedAt: "Dec 04, 2026 3:18 am" },
+      { handle: "rajesh.j.9785", followedAt: "Dec 04, 2026 3:17 am" },
+      { handle: "mowleeswarparamaguru", followedAt: "Dec 04, 2026 3:14 am" },
+      { handle: "lov_don_11", followedAt: "Dec 04, 2026 3:14 am" },
+      { handle: "arumugam11872", followedAt: "Dec 04, 2026 2:58 am" },
+      { handle: "noormohamdenoormohamde", followedAt: "Dec 04, 2026 2:55 am" },
+      { handle: "im_jk_003", followedAt: "Dec 04, 2026 2:52 am" },
+      { handle: "_pitchairoja_._love_birds_", followedAt: "Dec 04, 2026 2:44 am" },
+      { handle: "mani__vannan______", followedAt: "Dec 04, 2026 2:43 am" },
+      { handle: "samymani.mani", followedAt: "Dec 04, 2026 2:43 am" },
+      { handle: "kuttybabu.kutty", followedAt: "Dec 04, 2026 2:37 am" },
+      { handle: "robisha2006", followedAt: "Dec 04, 2026 2:31 am" },
+      { handle: "goldpanndi", followedAt: "Dec 04, 2026 2:27 am" },
+      { handle: "basimumar2", followedAt: "Dec 04, 2026 2:25 am" },
+      { handle: "mr_pattalakkaran_007", followedAt: "Dec 04, 2026 2:17 am" },
+      { handle: "abinaya.3002", followedAt: "Dec 04, 2026 2:13 am" },
+      { handle: "from_nellai", followedAt: "Dec 04, 2026 2:11 am" },
+      { handle: "suresh19888886", followedAt: "Dec 04, 2026 1:55 am" },
+      { handle: "naresh_devi2", followedAt: "Dec 04, 2026 1:55 am" },
+      { handle: "senthilkumark98", followedAt: "Dec 04, 2026 1:54 am" },
+      { handle: "arun.tharu9787", followedAt: "Dec 04, 2026 1:51 am" },
+      { handle: "sujatha.vijayakumar.180", followedAt: "Dec 04, 2026 1:49 am" },
+      { handle: "murtti863", followedAt: "Dec 04, 2026 1:47 am" },
+      { handle: "bijumani488", followedAt: "Dec 04, 2026 1:35 am" },
+      { handle: "prabu_t25", followedAt: "Dec 04, 2026 1:31 am" },
+      { handle: "mohamed__dreamy_boy", followedAt: "Dec 04, 2026 1:30 am" },
+      { handle: "vj_rahul_005", followedAt: "Dec 04, 2026 1:26 am" },
+      { handle: "chennaiitemservice95", followedAt: "Dec 04, 2026 1:21 am" },
+      { handle: "kumar_k.g.k", followedAt: "Dec 04, 2026 1:20 am" },
+      { handle: "drabhiramsivprasad", followedAt: "Dec 04, 2026 1:18 am" },
+      { handle: "sanjay390022", followedAt: "Dec 04, 2026 1:18 am" },
+      { handle: "seerotoherocvickram", followedAt: "Dec 04, 2026 1:17 am" },
+      { handle: "bharathraj.68", followedAt: "Dec 04, 2026 1:13 am" },
+      { handle: "moorthy67590", followedAt: "Dec 04, 2026 1:12 am" },
+      { handle: "lenindaris", followedAt: "Dec 04, 2026 1:03 am" },
+      { handle: "pommyammuosm8610", followedAt: "Dec 04, 2026 1:03 am" },
+      { handle: "selva287", followedAt: "Dec 04, 2026 1:01 am" },
+      { handle: "rajeshwarikarthik7", followedAt: "Dec 04, 2026 12:58 am" },
+      { handle: "sivan.gopal.31", followedAt: "Dec 04, 2026 12:57 am" },
+      { handle: "mr_____black_____007", followedAt: "Dec 04, 2026 12:56 am" },
+      { handle: "ganeshgktm", followedAt: "Dec 04, 2026 12:51 am" },
+      { handle: "_girl_932016", followedAt: "Dec 04, 2026 12:49 am" },
+      { handle: "muprakash9519oli", followedAt: "Dec 04, 2026 12:42 am" },
+      { handle: "eswaran7989", followedAt: "Dec 04, 2026 12:41 am" },
+      { handle: "drak_6777", followedAt: "Dec 04, 2026 12:41 am" },
+      { handle: "jananivedha", followedAt: "Dec 04, 2026 12:40 am" },
+      { handle: "chandreshkumar4406", followedAt: "Dec 04, 2026 12:37 am" },
+      { handle: "rajesa7579", followedAt: "Dec 04, 2026 12:34 am" },
+      { handle: "balamurugan6474", followedAt: "Dec 04, 2026 12:34 am" },
+      { handle: "santhi_hari_46", followedAt: "Dec 04, 2026 12:33 am" },
+      { handle: "ganesh.cctv", followedAt: "Dec 04, 2026 12:33 am" },
+      { handle: "arumugamarumugam5392", followedAt: "Dec 04, 2026 12:31 am" },
+      { handle: "rajakumar_veerapandi_", followedAt: "Dec 04, 2026 12:25 am" },
+      { handle: "linga_raj14", followedAt: "Dec 04, 2026 12:23 am" },
+      { handle: "tn_bay_3", followedAt: "Dec 04, 2026 12:22 am" },
+      { handle: "go_pi1426", followedAt: "Dec 04, 2026 12:21 am" },
+      { handle: "janaki39281", followedAt: "Dec 04, 2026 12:20 am" },
+      { handle: "mr_giri__official__", followedAt: "Dec 04, 2026 12:20 am" },
+      { handle: "abhisheknair4611", followedAt: "Dec 04, 2026 12:14 am" },
+      { handle: "veerameena8", followedAt: "Dec 04, 2026 12:08 am" },
+      { handle: "ashwinkani.02", followedAt: "Dec 04, 2026 12:00 am" },
+      { handle: "vickyvision2030", followedAt: "Dec 04, 2026 12:00 am" },
+      { handle: "abdulgafoormohamadsajeeth", followedAt: "Dec 04, 2026 12:00 am" },
+      { handle: "ku.maresan7004", followedAt: "Dec 03, 2026 11:59 pm" },
+      { handle: "cicak_.36", followedAt: "Dec 03, 2026 11:54 pm" },
+      { handle: "mo_hana9397", followedAt: "Dec 03, 2026 11:45 pm" },
+      { handle: "mullai6329", followedAt: "Dec 03, 2026 11:43 pm" },
+      { handle: "itz_me_art_king_007", followedAt: "Dec 03, 2026 11:33 pm" },
+      { handle: "kassaliaksmy", followedAt: "Dec 03, 2026 11:26 pm" },
+      { handle: "balarani852", followedAt: "Dec 03, 2026 11:05 pm" },
+      { handle: "sivaambeth", followedAt: "Dec 03, 2026 10:55 pm" },
+      { handle: "mestrosugan", followedAt: "Dec 03, 2026 10:54 pm" },
+      { handle: "deepak2026202620", followedAt: "Dec 03, 2026 10:53 pm" },
+      { handle: "sheru_bhai_universe23", followedAt: "Dec 03, 2026 10:45 pm" },
+      { handle: "johnkutty4455", followedAt: "Dec 03, 2026 10:28 pm" },
+      { handle: "sakthiranjith4", followedAt: "Dec 03, 2026 10:27 pm" },
+      { handle: "sampathchitra2", followedAt: "Dec 03, 2026 10:17 pm" },
+      { handle: "the_bosss826", followedAt: "Dec 03, 2026 10:11 pm" },
+      { handle: "2013priyamuthu", followedAt: "Dec 03, 2026 10:07 pm" },
+      { handle: "vignesh26817", followedAt: "Dec 03, 2026 9:58 pm" },
+      { handle: "manu_slv_chaki_5553", followedAt: "Dec 03, 2026 9:56 pm" },
+      { handle: "nagammal_iyyapan", followedAt: "Dec 03, 2026 9:50 pm" },
+      { handle: "venistudio2022", followedAt: "Dec 03, 2026 9:43 pm" },
+      { handle: "vignesh_aji", followedAt: "Dec 03, 2026 9:41 pm" },
+      { handle: "vinothkumar.k08", followedAt: "Dec 03, 2026 9:41 pm" },
+      { handle: "boopathisanvikasri", followedAt: "Dec 03, 2026 9:28 pm" },
+      { handle: "gurunathan8344", followedAt: "Dec 03, 2026 9:25 pm" },
+      { handle: "meena___9955", followedAt: "Dec 03, 2026 9:16 pm" },
+      { handle: "ponraj___official", followedAt: "Dec 03, 2026 9:03 pm" },
+      { handle: "ramakrishnan11rk", followedAt: "Dec 03, 2026 8:48 pm" },
+      { handle: "zen_ragu", followedAt: "Dec 03, 2026 8:46 pm" },
+      { handle: "julliatcaesar", followedAt: "Dec 03, 2026 8:34 pm" },
+      { handle: "arul76134", followedAt: "Dec 03, 2026 8:32 pm" },
+      { handle: "my_favourite_rrr_movie", followedAt: "Dec 03, 2026 8:31 pm" },
+      { handle: "gksuryaprakash", followedAt: "Dec 03, 2026 8:24 pm" },
+      { handle: "g.murali.14418", followedAt: "Dec 03, 2026 8:22 pm" },
+      { handle: "dev_hj_0707", followedAt: "Dec 03, 2026 8:09 pm" },
+      { handle: "meenu17577", followedAt: "Dec 03, 2026 8:09 pm" },
+      { handle: "rajumanjula_", followedAt: "Dec 03, 2026 8:05 pm" },
+      { handle: "chithuchitharth43", followedAt: "Dec 03, 2026 8:05 pm" },
+      { handle: "mu.thulakshmi7019", followedAt: "Dec 03, 2026 8:00 pm" },
+      { handle: "kumarrsakthivel", followedAt: "Dec 03, 2026 7:57 pm" },
+      { handle: "kumaravelumapathy505", followedAt: "Dec 03, 2026 7:57 pm" },
+      { handle: "aral_kumar", followedAt: "Dec 03, 2026 7:57 pm" },
+      { handle: "itz_me_sowmina_87", followedAt: "Dec 03, 2026 7:51 pm" },
+      { handle: "premaprema444", followedAt: "Dec 03, 2026 7:51 pm" },
+      { handle: "kaviponnikaviponni", followedAt: "Dec 03, 2026 7:39 pm" },
+      { handle: "jk_saidesigner", followedAt: "Dec 03, 2026 7:37 pm" },
+      { handle: "prapu.prapu.1428", followedAt: "Dec 03, 2026 7:37 pm" },
+      { handle: "arun5678237", followedAt: "Dec 03, 2026 7:10 pm" },
+      { handle: "meenaviruman", followedAt: "Dec 03, 2026 7:10 pm" },
+      { handle: "attakathi_dhinesh_46", followedAt: "Dec 03, 2026 7:00 pm" },
+      { handle: "no_haters_dhanush__", followedAt: "Dec 03, 2026 6:55 pm" },
+      { handle: "llama.7185524", followedAt: "Dec 03, 2026 6:53 pm" },
+      { handle: "narayanan01061983", followedAt: "Dec 03, 2026 6:44 pm" },
+      { handle: "king_of_astrology_priest", followedAt: "Dec 03, 2026 6:41 pm" },
+      { handle: "men1990cut", followedAt: "Dec 03, 2026 6:41 pm" },
+      { handle: "bass4307592", followedAt: "Dec 03, 2026 6:35 pm" },
+      { handle: "gowtham51675", followedAt: "Dec 03, 2026 6:27 pm" },
+      { handle: "durga869490", followedAt: "Dec 03, 2026 6:20 pm" },
+      { handle: "aishu__riya_", followedAt: "Dec 03, 2026 6:13 pm" },
+      { handle: "guru2301_______04", followedAt: "Dec 03, 2026 6:04 pm" },
+      { handle: "vairavan._p", followedAt: "Dec 03, 2026 6:03 pm" },
+      { handle: "amaravathipandiyaraj", followedAt: "Dec 03, 2026 5:55 pm" },
+      { handle: "thavasamyraja", followedAt: "Dec 03, 2026 5:36 pm" },
+      { handle: "thullaina", followedAt: "Dec 03, 2026 5:35 pm" },
+      { handle: "srikanthmnr183", followedAt: "Dec 03, 2026 5:33 pm" },
+      { handle: "prakashmagadiputtanarasappa", followedAt: "Dec 03, 2026 5:31 pm" },
+      { handle: "nila_8336", followedAt: "Dec 03, 2026 5:27 pm" },
+      { handle: "skavi7559", followedAt: "Dec 03, 2026 5:25 pm" },
+      { handle: "r.g.seenu", followedAt: "Dec 03, 2026 5:25 pm" },
+      { handle: "dandapani99410", followedAt: "Dec 03, 2026 5:11 pm" },
+      { handle: "chandrasekaranmangalam53142", followedAt: "Dec 03, 2026 4:58 pm" },
+      { handle: "_.k1sh0re", followedAt: "Dec 03, 2026 4:48 pm" },
+      { handle: "rajateacher27", followedAt: "Dec 03, 2026 4:35 pm" },
+      { handle: "xxyxy._._x", followedAt: "Dec 03, 2026 4:34 pm" },
+      { handle: "celvaraij8988", followedAt: "Dec 03, 2026 3:56 pm" },
+      { handle: "vignesh_balaji_", followedAt: "Dec 03, 2026 3:48 pm" },
+      { handle: "lalitha3771", followedAt: "Dec 03, 2026 3:34 pm" },
+      { handle: "remo_boy_0_0_7", followedAt: "Dec 03, 2026 3:13 pm" },
+      { handle: "mrsk_lifestyle", followedAt: "Dec 03, 2026 2:49 pm" },
+      { handle: "mr.animationtamil", followedAt: "Dec 03, 2026 2:35 pm" },
+      { handle: "bose_prabhu84", followedAt: "Dec 03, 2026 2:09 pm" },
+      { handle: "6423.ravikumar", followedAt: "Dec 03, 2026 1:40 pm" },
+      { handle: "raja.r7486", followedAt: "Dec 03, 2026 12:05 pm" },
+      { handle: "balasundar_r", followedAt: "Dec 03, 2026 11:39 am" },
+      { handle: "stylish_sathya08", followedAt: "Dec 03, 2026 11:24 am" },
+      { handle: "abdulmajith19", followedAt: "Dec 03, 2026 11:23 am" },
+      { handle: "karthickkarthick7360", followedAt: "Dec 03, 2026 11:05 am" },
+      { handle: "_.zuviiii._", followedAt: "Dec 03, 2026 11:00 am" },
+      { handle: "rammaruthu8", followedAt: "Dec 03, 2026 10:41 am" },
+      { handle: "thanus202", followedAt: "Dec 03, 2026 10:25 am" },
+      { handle: "sathishchekkal", followedAt: "Dec 03, 2026 10:25 am" },
+      { handle: "kaniskka_velavan", followedAt: "Dec 03, 2026 10:23 am" },
+      { handle: "tiger.195422", followedAt: "Dec 03, 2026 10:16 am" },
+      { handle: "rithikchellam4718", followedAt: "Dec 03, 2026 10:13 am" },
+      { handle: "saromari161991mari", followedAt: "Dec 03, 2026 10:10 am" },
+      { handle: "sri5632dhar", followedAt: "Dec 03, 2026 10:09 am" },
+      { handle: "alwinmic", followedAt: "Dec 03, 2026 10:08 am" },
+      { handle: "avip1692", followedAt: "Dec 03, 2026 10:07 am" },
+      { handle: "_devils_queen_07__", followedAt: "Dec 03, 2026 10:07 am" },
+      { handle: "ramraj6441", followedAt: "Dec 03, 2026 10:05 am" },
+      { handle: "vinibalajiprani", followedAt: "Dec 03, 2026 9:54 am" },
+      { handle: "pra_v_e_e_n_1", followedAt: "Dec 03, 2026 9:52 am" },
+      { handle: "najeep2026", followedAt: "Dec 03, 2026 9:51 am" },
+      { handle: "blue_heart_black_heart", followedAt: "Dec 03, 2026 9:50 am" },
+      { handle: "official_dina9", followedAt: "Dec 03, 2026 9:49 am" },
+      { handle: "r.saravanaprabu", followedAt: "Dec 03, 2026 9:41 am" },
+      { handle: "smilyboy044", followedAt: "Dec 03, 2026 9:41 am" },
+      { handle: "anagha11450", followedAt: "Dec 03, 2026 9:39 am" },
+      { handle: "mois.e7720", followedAt: "Dec 03, 2026 9:39 am" },
+      { handle: "kingpradeshnanban", followedAt: "Dec 03, 2026 9:37 am" },
+      { handle: "arvind_soundararajan", followedAt: "Dec 03, 2026 9:32 am" },
+      { handle: "nareshkumarnaresh4995", followedAt: "Dec 03, 2026 9:24 am" },
+      { handle: "single_boy__single_boys_", followedAt: "Dec 03, 2026 9:24 am" },
+      { handle: "kesavan_tamizha", followedAt: "Dec 03, 2026 9:21 am" },
+      { handle: "jeevasudha9790", followedAt: "Dec 03, 2026 9:20 am" },
+      { handle: "tattoo_mechanic_", followedAt: "Dec 03, 2026 9:20 am" },
+      { handle: "kaannnnaacr", followedAt: "Dec 03, 2026 9:19 am" },
+      { handle: "pushpakumar.ps", followedAt: "Dec 03, 2026 9:17 am" },
+      { handle: "kathir_electricals", followedAt: "Dec 03, 2026 9:13 am" },
+      { handle: "biju89557", followedAt: "Dec 03, 2026 9:12 am" },
+      { handle: "neeraja_harish", followedAt: "Dec 03, 2026 9:08 am" },
+      { handle: "life_is_one_time_happy_life", followedAt: "Dec 03, 2026 8:58 am" },
+      { handle: "rajesh530414", followedAt: "Dec 03, 2026 8:57 am" },
+      { handle: "sakthimariarumugam", followedAt: "Dec 03, 2026 8:57 am" },
+      { handle: "best_esakki", followedAt: "Dec 03, 2026 8:56 am" },
+      { handle: "florence.jebaraj.5", followedAt: "Dec 03, 2026 8:50 am" },
+      { handle: "paramasivansigamani", followedAt: "Dec 03, 2026 8:49 am" },
+      { handle: "jayakandh_k", followedAt: "Dec 03, 2026 8:49 am" },
+      { handle: "__itsdavid___", followedAt: "Dec 03, 2026 8:48 am" },
+      { handle: "subu_cartoonlover_7395", followedAt: "Dec 03, 2026 8:44 am" },
+      { handle: "abu786561", followedAt: "Dec 03, 2026 8:42 am" },
+      { handle: "rajesh910859", followedAt: "Dec 03, 2026 8:42 am" },
+      { handle: "dowlath4489", followedAt: "Dec 03, 2026 8:40 am" },
+      { handle: "sivasath.pgm", followedAt: "Dec 03, 2026 8:39 am" },
+      { handle: "sumithramurali1805", followedAt: "Dec 03, 2026 8:39 am" },
+      { handle: "shantha.murugan", followedAt: "Dec 03, 2026 8:35 am" },
+      { handle: "rrr_ranjith_15", followedAt: "Dec 03, 2026 8:27 am" },
+      { handle: "sri90617", followedAt: "Dec 03, 2026 8:27 am" },
+      { handle: "susakrishnan", followedAt: "Dec 03, 2026 8:25 am" },
+      { handle: "sundartyres", followedAt: "Dec 03, 2026 8:25 am" },
+      { handle: "gokulamazon96", followedAt: "Dec 03, 2026 8:25 am" },
+      { handle: "qrishnaweni", followedAt: "Dec 03, 2026 8:24 am" },
+      { handle: "rajesh6977654", followedAt: "Dec 03, 2026 8:21 am" },
+      { handle: "shanmugam.sundaram.5205", followedAt: "Dec 03, 2026 8:21 am" },
+      { handle: "ajith____kumer___07", followedAt: "Dec 03, 2026 8:21 am" },
+      { handle: "premk.umar4363", followedAt: "Dec 03, 2026 8:18 am" },
+      { handle: "mariamman217", followedAt: "Dec 03, 2026 8:15 am" },
+      { handle: "smartboy12345730", followedAt: "Dec 03, 2026 8:12 am" },
+      { handle: "mohan_varadhajan", followedAt: "Dec 03, 2026 8:11 am" },
+      { handle: "vkmani789", followedAt: "Dec 03, 2026 8:10 am" },
+      { handle: "ladevimanjuladevi", followedAt: "Dec 03, 2026 8:03 am" },
+      { handle: "devaraj12670", followedAt: "Dec 03, 2026 8:02 am" },
+      { handle: "vaishvijay2009", followedAt: "Dec 03, 2026 7:54 am" },
+      { handle: "nandha_selvam_1996", followedAt: "Dec 03, 2026 7:50 am" },
+      { handle: "football_love_me_prabu", followedAt: "Dec 03, 2026 7:41 am" },
+      { handle: "tharani_rangaraj", followedAt: "Dec 03, 2026 7:40 am" },
+      { handle: "veeraveera6780", followedAt: "Dec 03, 2026 7:39 am" },
+      { handle: "balu.ramlingam", followedAt: "Dec 03, 2026 7:37 am" },
+      { handle: "lokesh.12waran", followedAt: "Dec 03, 2026 7:36 am" },
+      { handle: "univers.joyfull", followedAt: "Dec 03, 2026 7:35 am" },
+      { handle: "sree_sakthi_press", followedAt: "Dec 03, 2026 7:35 am" },
+      { handle: "suresh815979", followedAt: "Dec 03, 2026 7:32 am" },
+      { handle: "10krishnaraj11", followedAt: "Dec 03, 2026 7:31 am" },
+      { handle: "murugan631464", followedAt: "Dec 03, 2026 7:28 am" },
+      { handle: "noname00071727", followedAt: "Dec 03, 2026 7:25 am" },
+      { handle: "thulasivadivel", followedAt: "Dec 03, 2026 7:20 am" },
+      { handle: "dhanam12183", followedAt: "Dec 03, 2026 7:18 am" },
+      { handle: "kontayampettai", followedAt: "Dec 03, 2026 7:18 am" },
+      { handle: "ramaprabuks", followedAt: "Dec 03, 2026 7:17 am" },
+      { handle: "ajinthan87", followedAt: "Dec 03, 2026 7:15 am" },
+      { handle: "if_khaxz_7869", followedAt: "Dec 03, 2026 7:13 am" },
+      { handle: "balakalai451", followedAt: "Dec 03, 2026 7:12 am" },
+      { handle: "sansisuganya", followedAt: "Dec 03, 2026 7:10 am" },
+      { handle: "bosepandi832", followedAt: "Dec 03, 2026 7:09 am" },
+      { handle: "dillidjdillidj", followedAt: "Dec 03, 2026 7:09 am" },
+      { handle: "sivarajkannappan37", followedAt: "Dec 03, 2026 7:08 am" },
+      { handle: "shady_jk42", followedAt: "Dec 03, 2026 7:06 am" },
+      { handle: "itachi_uchiyan_queen_gamer", followedAt: "Dec 03, 2026 7:06 am" },
+      { handle: "meena.2609", followedAt: "Dec 03, 2026 7:04 am" },
+      { handle: "muthumanikkama", followedAt: "Dec 03, 2026 7:03 am" },
+      { handle: "luna_muna7", followedAt: "Dec 03, 2026 7:01 am" },
+      { handle: "srinivinoth1", followedAt: "Dec 03, 2026 6:57 am" },
+      { handle: "devil_thamil_01", followedAt: "Dec 03, 2026 6:53 am" },
+      { handle: "rajesh_valivittan", followedAt: "Dec 03, 2026 6:48 am" },
+      { handle: "vemburangarajan", followedAt: "Dec 03, 2026 6:45 am" },
+      { handle: "wolf.935090", followedAt: "Dec 03, 2026 6:43 am" },
+      { handle: "reaction_queen_mk_1_4_3", followedAt: "Dec 03, 2026 6:42 am" },
+      { handle: "its_me_anirudh1431", followedAt: "Dec 03, 2026 6:42 am" },
+      { handle: "nishasakthi93", followedAt: "Dec 03, 2026 6:35 am" },
+      { handle: "vedhashivaji", followedAt: "Dec 03, 2026 6:35 am" },
+      { handle: "t562809", followedAt: "Dec 03, 2026 6:34 am" },
+      { handle: "jsap_6619", followedAt: "Dec 03, 2026 6:31 am" },
+      { handle: "narayana_keerthi", followedAt: "Dec 03, 2026 6:23 am" },
+      { handle: "saidaisaro", followedAt: "Dec 03, 2026 6:23 am" },
+      { handle: "smart_chander_6598", followedAt: "Dec 03, 2026 6:22 am" },
+      { handle: "ra_njith9342", followedAt: "Dec 03, 2026 6:21 am" },
+      { handle: "nagadinesh1998", followedAt: "Dec 03, 2026 6:13 am" },
+      { handle: "rajadurai184", followedAt: "Dec 03, 2026 6:11 am" },
+      { handle: "lovelymani7747", followedAt: "Dec 03, 2026 6:08 am" },
+      { handle: "jelilahamed100", followedAt: "Dec 03, 2026 6:06 am" },
+      { handle: "ayan_ananth", followedAt: "Dec 03, 2026 6:04 am" },
+      { handle: "mansoor752", followedAt: "Dec 03, 2026 6:02 am" },
+      { handle: "atharva.sivi", followedAt: "Dec 03, 2026 6:01 am" },
+      { handle: "mr_murali_r15_love", followedAt: "Dec 03, 2026 6:00 am" },
+      { handle: "neeraj_3130", followedAt: "Dec 03, 2026 5:59 am" },
+      { handle: "viiijjj2", followedAt: "Dec 03, 2026 5:58 am" },
+      { handle: "milky.2527", followedAt: "Dec 03, 2026 5:49 am" },
+      { handle: "babujikv", followedAt: "Dec 03, 2026 5:45 am" },
+      { handle: "ajithlavanya793", followedAt: "Dec 03, 2026 5:45 am" },
+      { handle: "susaianthony654", followedAt: "Dec 03, 2026 5:45 am" },
+      { handle: "armadillo.5552937", followedAt: "Dec 03, 2026 5:41 am" },
+      { handle: "iam.karthickands", followedAt: "Dec 03, 2026 5:40 am" },
+      { handle: "samcraze_karthi", followedAt: "Dec 03, 2026 5:40 am" },
+      { handle: "jayaraj_ramasundaram", followedAt: "Dec 03, 2026 5:38 am" },
+      { handle: "praveen.raja.5203", followedAt: "Dec 03, 2026 5:37 am" },
+      { handle: "kumarsasi8142", followedAt: "Dec 03, 2026 5:35 am" },
+      { handle: "sri169226", followedAt: "Dec 03, 2026 5:32 am" },
+      { handle: "aadhi_thamilan_", followedAt: "Dec 03, 2026 5:26 am" },
+      { handle: "shabu_tharish", followedAt: "Dec 03, 2026 5:22 am" },
+      { handle: "vijayanathan352", followedAt: "Dec 03, 2026 5:11 am" },
+      { handle: "jaya5379kumar", followedAt: "Dec 03, 2026 5:03 am" },
+      { handle: "karthik61395", followedAt: "Dec 03, 2026 5:02 am" },
+      { handle: "jananamrajendran", followedAt: "Dec 03, 2026 4:56 am" },
+      { handle: "kr545730", followedAt: "Dec 03, 2026 4:50 am" },
+      { handle: "devigangaa", followedAt: "Dec 03, 2026 4:50 am" },
+      { handle: "mrnobody1645", followedAt: "Dec 03, 2026 4:48 am" },
+      { handle: "mr.editz784", followedAt: "Dec 03, 2026 4:43 am" },
+      { handle: "bashaprakash", followedAt: "Dec 03, 2026 4:41 am" },
+      { handle: "anandbangar4123", followedAt: "Dec 03, 2026 4:31 am" },
+      { handle: "thulasikan23", followedAt: "Dec 03, 2026 4:30 am" },
+      { handle: "anumkssdd", followedAt: "Dec 03, 2026 4:28 am" },
+      { handle: "selvamaniselvaselva", followedAt: "Dec 03, 2026 4:26 am" },
+      { handle: "644250l_o_v_e", followedAt: "Dec 03, 2026 4:25 am" },
+      { handle: "mr_kedy_02", followedAt: "Dec 03, 2026 4:14 am" },
+      { handle: "ajith_kumar_as_love_you_as", followedAt: "Dec 03, 2026 4:09 am" },
+      { handle: "vi_jay1971", followedAt: "Dec 03, 2026 4:07 am" },
+      { handle: "chinna_kpd", followedAt: "Dec 03, 2026 4:07 am" },
+      { handle: "sullan__shrihari_300", followedAt: "Dec 03, 2026 4:03 am" },
+      { handle: "bismi_abbas_auto_consulting", followedAt: "Dec 03, 2026 4:00 am" },
+      { handle: "mohd2_794", followedAt: "Dec 03, 2026 3:56 am" },
+      { handle: "iam_your_vj_", followedAt: "Dec 03, 2026 3:52 am" },
+      { handle: "gowsemohamed75", followedAt: "Dec 03, 2026 3:49 am" },
+      { handle: "sparkel___.__", followedAt: "Dec 03, 2026 3:44 am" },
+      { handle: "thangaraj3296", followedAt: "Dec 03, 2026 3:44 am" },
+      { handle: "shankaramalaamalashankar", followedAt: "Dec 03, 2026 3:38 am" },
+      { handle: "batchachbatcha", followedAt: "Dec 03, 2026 3:38 am" },
+      { handle: "firemaxfeetfiremax81", followedAt: "Dec 03, 2026 3:36 am" },
+      { handle: "yuviyuvi7411137000", followedAt: "Dec 03, 2026 3:35 am" },
+      { handle: "prinx___14", followedAt: "Dec 03, 2026 3:34 am" },
+      { handle: "anbuanbu9959", followedAt: "Dec 03, 2026 3:24 am" },
+      { handle: "suryakala5586", followedAt: "Dec 03, 2026 3:19 am" },
+      { handle: "__gokul._.008", followedAt: "Dec 03, 2026 3:18 am" },
+      { handle: "udhaya____sparrow", followedAt: "Dec 03, 2026 3:18 am" },
+      { handle: "monzy3816", followedAt: "Dec 03, 2026 3:17 am" },
+      { handle: "kamesh_stunner", followedAt: "Dec 03, 2026 3:17 am" },
+      { handle: "surendar_indhu_21", followedAt: "Dec 03, 2026 3:12 am" },
+      { handle: "suriya_30_12", followedAt: "Dec 03, 2026 3:11 am" },
+      { handle: "cooking_lover1244", followedAt: "Dec 03, 2026 3:00 am" },
+      { handle: "kumaran_mohan_", followedAt: "Dec 03, 2026 3:00 am" },
+      { handle: "tvk_sivasakthi6492", followedAt: "Dec 03, 2026 2:55 am" },
+      { handle: "habeeb__813", followedAt: "Dec 03, 2026 2:54 am" },
+      { handle: "vishnu.dhoni.7370", followedAt: "Dec 03, 2026 2:53 am" },
+      { handle: "sadhujaisingh", followedAt: "Dec 03, 2026 2:51 am" },
+      { handle: "thangadurai.gold", followedAt: "Dec 03, 2026 2:49 am" },
+      { handle: "sakt.hivel5576", followedAt: "Dec 03, 2026 2:48 am" },
+      { handle: "inbha_0992", followedAt: "Dec 03, 2026 2:48 am" },
+      { handle: "create_._infinity", followedAt: "Dec 03, 2026 2:45 am" },
+      { handle: "jaminraj.j", followedAt: "Dec 03, 2026 2:39 am" },
+      { handle: "jayanandham25", followedAt: "Dec 03, 2026 2:37 am" },
+      { handle: "srini__2731", followedAt: "Dec 03, 2026 2:34 am" },
+      { handle: "lord_sivan_12345", followedAt: "Dec 03, 2026 2:26 am" },
+      { handle: "hit_man_thala", followedAt: "Dec 03, 2026 2:25 am" },
+      { handle: "billa.kathir.330", followedAt: "Dec 03, 2026 2:15 am" },
+      { handle: "krishnakumar8268", followedAt: "Dec 03, 2026 2:05 am" },
+      { handle: "samanthbalaji", followedAt: "Dec 03, 2026 2:01 am" },
+      { handle: "baluezhil123", followedAt: "Dec 03, 2026 2:00 am" },
+      { handle: "sai_baba_cranes", followedAt: "Dec 03, 2026 1:54 am" },
+      { handle: "nellai_tenkasi76", followedAt: "Dec 03, 2026 1:53 am" },
+      { handle: "kesavan.vkk", followedAt: "Dec 03, 2026 1:51 am" },
+      { handle: "_z_e_k_r_o_m__", followedAt: "Dec 03, 2026 1:50 am" },
+      { handle: "cheak66973", followedAt: "Dec 03, 2026 1:48 am" },
+      { handle: "surendhiran2979", followedAt: "Dec 03, 2026 1:48 am" },
+      { handle: "krishprav_new", followedAt: "Dec 03, 2026 1:33 am" },
+      { handle: "babu618790", followedAt: "Dec 03, 2026 1:31 am" },
+      { handle: "aazifrahaman", followedAt: "Dec 03, 2026 1:31 am" },
+      { handle: "rabimaran", followedAt: "Dec 03, 2026 1:30 am" },
+      { handle: "kaamraajpaannttiynnn", followedAt: "Dec 03, 2026 1:28 am" },
+      { handle: "menagaperumall", followedAt: "Dec 03, 2026 1:21 am" },
+      { handle: "ezhilarasan8546", followedAt: "Dec 03, 2026 1:21 am" },
+      { handle: "pollathavan__420", followedAt: "Dec 03, 2026 1:20 am" },
+      { handle: "anees69468", followedAt: "Dec 03, 2026 1:06 am" },
+      { handle: "ezhil67679", followedAt: "Dec 03, 2026 1:04 am" },
+      { handle: "samuvel.samuvel.2009", followedAt: "Dec 03, 2026 12:57 am" },
+      { handle: "senthilkumar27303", followedAt: "Dec 03, 2026 12:56 am" },
+      { handle: "ashwin_kumar_047", followedAt: "Dec 03, 2026 12:55 am" },
+      { handle: "sankutty11491", followedAt: "Dec 03, 2026 12:51 am" },
+      { handle: "saravananvijay6801", followedAt: "Dec 03, 2026 12:50 am" },
+      { handle: "selvinnjayakumar", followedAt: "Dec 03, 2026 12:48 am" },
+      { handle: "sivaramkumar1994", followedAt: "Dec 03, 2026 12:42 am" },
+      { handle: "selvasitha", followedAt: "Dec 03, 2026 12:42 am" },
+      { handle: "elacena_94", followedAt: "Dec 03, 2026 12:41 am" },
+      { handle: "vhimalraj54", followedAt: "Dec 03, 2026 12:40 am" },
+      { handle: "lovelymani5505", followedAt: "Dec 03, 2026 12:36 am" },
+      { handle: "vigneshkumar3043", followedAt: "Dec 03, 2026 12:35 am" },
+      { handle: "pain_of_love_67", followedAt: "Dec 03, 2026 12:29 am" },
+      { handle: "sarathsk786", followedAt: "Dec 03, 2026 12:26 am" },
+      { handle: "rajaguru400", followedAt: "Dec 03, 2026 12:22 am" },
+      { handle: "ahmed_11.17", followedAt: "Dec 03, 2026 12:21 am" },
+      { handle: "fakrudeen1993", followedAt: "Dec 03, 2026 12:18 am" },
+      { handle: "nandha20071993", followedAt: "Dec 03, 2026 12:14 am" },
+      { handle: "aneez_marie", followedAt: "Dec 03, 2026 12:12 am" },
+      { handle: "gopala8024", followedAt: "Dec 03, 2026 12:07 am" },
+      { handle: "ziaudeen907", followedAt: "Dec 03, 2026 12:07 am" },
+      { handle: "like_the_sonu", followedAt: "Dec 03, 2026 12:01 am" },
+      { handle: "65.67301", followedAt: "Dec 03, 2026 12:01 am" },
+      { handle: "jabastin2793", followedAt: "Dec 02, 2026 11:59 pm" },
+      { handle: "rrurajja", followedAt: "Dec 02, 2026 11:53 pm" },
+      { handle: "part.hipan92", followedAt: "Dec 02, 2026 11:52 pm" },
+      { handle: "cmohancmohan619", followedAt: "Dec 02, 2026 11:43 pm" },
+      { handle: "jiissayypp", followedAt: "Dec 02, 2026 11:40 pm" },
+      { handle: "03.817428", followedAt: "Dec 02, 2026 11:39 pm" },
+      { handle: "yasmin.farook", followedAt: "Dec 02, 2026 11:39 pm" },
+      { handle: "victory_jagan", followedAt: "Dec 02, 2026 11:32 pm" },
+      { handle: "baskar.avi1984", followedAt: "Dec 02, 2026 11:19 pm" },
+      { handle: "h.praveen582", followedAt: "Dec 02, 2026 11:18 pm" },
+      { handle: "suriya9947", followedAt: "Dec 02, 2026 11:14 pm" },
+      { handle: "shano_ashraf09", followedAt: "Dec 02, 2026 11:11 pm" },
+      { handle: "mr__gk1", followedAt: "Dec 02, 2026 11:00 pm" },
+      { handle: "vikram_vlt", followedAt: "Dec 02, 2026 10:50 pm" },
+      { handle: "dharanikumarkalaiselvan", followedAt: "Dec 02, 2026 10:42 pm" },
+      { handle: "gopi17699999", followedAt: "Dec 02, 2026 10:05 pm" },
+      { handle: "darwinezra4", followedAt: "Dec 02, 2026 10:00 pm" },
+      { handle: "k_ragur", followedAt: "Dec 02, 2026 9:08 pm" },
+      { handle: "omnimurugan8", followedAt: "Dec 02, 2026 9:01 pm" },
+      { handle: "tam.def", followedAt: "Dec 02, 2026 8:23 pm" },
+      { handle: "radhakrishnanvp21", followedAt: "Dec 02, 2026 8:16 pm" },
+      { handle: "joeshsamraj", followedAt: "Dec 02, 2026 8:11 pm" },
+      { handle: "mubarak34011", followedAt: "Dec 02, 2026 8:11 pm" },
+      { handle: "advika111194", followedAt: "Dec 02, 2026 8:01 pm" },
+      { handle: "chiekenkarthi", followedAt: "Dec 02, 2026 7:56 pm" },
+      { handle: "appu_basha81230546", followedAt: "Dec 02, 2026 7:56 pm" },
+      { handle: "vasudevanv569", followedAt: "Dec 02, 2026 7:49 pm" },
+      { handle: "moorthyckmoorthy", followedAt: "Dec 02, 2026 7:49 pm" },
+      { handle: "eswaranvijay15", followedAt: "Dec 02, 2026 7:41 pm" },
+      { handle: "aa_x_hik__x_", followedAt: "Dec 02, 2026 7:39 pm" },
+      { handle: "itx.gulnxz_", followedAt: "Dec 02, 2026 7:31 pm" },
+      { handle: "sadamhussianhussian", followedAt: "Dec 02, 2026 7:19 pm" },
+      { handle: "deva01.11", followedAt: "Dec 02, 2026 6:50 pm" },
+      { handle: "arsath6213", followedAt: "Dec 02, 2026 6:38 pm" },
+      { handle: "thamizhbarathi.21", followedAt: "Dec 02, 2026 6:28 pm" },
+      { handle: "yx.creation_", followedAt: "Dec 02, 2026 6:19 pm" },
+      { handle: "the_returner_29", followedAt: "Dec 02, 2026 6:19 pm" },
+      { handle: "shakthiruthra", followedAt: "Dec 02, 2026 6:15 pm" },
+      { handle: "itz_me_yuvanesh08", followedAt: "Dec 02, 2026 6:11 pm" },
+      { handle: "tjoysingh", followedAt: "Dec 02, 2026 6:00 pm" },
+      { handle: "rajivebhai", followedAt: "Dec 02, 2026 5:56 pm" },
+      { handle: "thirumalm8402024", followedAt: "Dec 02, 2026 5:54 pm" },
+      { handle: "sheik.alaudeen.9809", followedAt: "Dec 02, 2026 5:52 pm" },
+      { handle: "anandbabu8300", followedAt: "Dec 02, 2026 5:35 pm" },
+      { handle: "im_joshuawesley", followedAt: "Dec 02, 2026 5:26 pm" },
+      { handle: "harikrishnan6721", followedAt: "Dec 02, 2026 5:08 pm" },
+      { handle: "mseemaalex", followedAt: "Dec 02, 2026 4:53 pm" },
+      { handle: "cute______fairy", followedAt: "Dec 02, 2026 2:13 pm" },
+      { handle: "ra.ji6662", followedAt: "Dec 02, 2026 12:40 pm" },
+      { handle: "sherubhai__og__tamil", followedAt: "Dec 02, 2026 11:58 am" },
+      { handle: "thangarajthangaraj606", followedAt: "Dec 02, 2026 11:37 am" },
+      { handle: "pselvam14", followedAt: "Dec 02, 2026 11:37 am" },
+      { handle: "paradoxaslyum", followedAt: "Dec 02, 2026 10:54 am" },
+      { handle: "vikivijay9080", followedAt: "Dec 02, 2026 10:36 am" },
+      { handle: "duck.497812", followedAt: "Dec 02, 2026 10:30 am" },
+      { handle: "ajaynithishree", followedAt: "Dec 02, 2026 10:25 am" },
+      { handle: "nk0436049", followedAt: "Dec 02, 2026 10:13 am" },
+      { handle: "sameera_abdusalam", followedAt: "Dec 02, 2026 10:08 am" },
+      { handle: "__manoj__0106", followedAt: "Dec 02, 2026 9:57 am" },
+      { handle: "bjahangeer668", followedAt: "Dec 02, 2026 9:55 am" },
+      { handle: "amee.thibasha", followedAt: "Dec 02, 2026 9:45 am" },
+      { handle: "vijay.tamil.5876", followedAt: "Dec 02, 2026 9:28 am" },
+      { handle: "mr_smartxx", followedAt: "Dec 02, 2026 9:28 am" },
+      { handle: "chipmunk.4949526", followedAt: "Dec 02, 2026 9:22 am" },
+      { handle: "yogendiran.s8", followedAt: "Dec 02, 2026 9:22 am" },
+      { handle: "spsamy848", followedAt: "Dec 02, 2026 9:06 am" },
+      { handle: "ams.murugesan.9", followedAt: "Dec 02, 2026 9:06 am" },
+      { handle: "itz_me_raj_144", followedAt: "Dec 02, 2026 9:05 am" },
+      { handle: "kombanoffia", followedAt: "Dec 02, 2026 9:00 am" },
+      { handle: "rockyravikiran", followedAt: "Dec 02, 2026 8:57 am" },
+      { handle: "deepakraj.wilson", followedAt: "Dec 02, 2026 8:55 am" },
+      { handle: "muhammed.firose.7", followedAt: "Dec 02, 2026 8:51 am" },
+      { handle: "ukjd0060", followedAt: "Dec 02, 2026 8:34 am" },
+      { handle: "kmaahaa", followedAt: "Dec 02, 2026 8:29 am" },
+      { handle: "sakthi_kani3609", followedAt: "Dec 02, 2026 8:17 am" },
+      { handle: "_gowtham_2206", followedAt: "Dec 02, 2026 8:12 am" },
+      { handle: "kumarj.mothish", followedAt: "Dec 02, 2026 8:08 am" },
+      { handle: "theesanjagan", followedAt: "Dec 02, 2026 8:06 am" },
+      { handle: "wahi__arts__studio", followedAt: "Dec 02, 2026 8:05 am" },
+      { handle: "vansh_satisfy", followedAt: "Dec 02, 2026 8:02 am" },
+      { handle: "mr__jilla__46", followedAt: "Dec 02, 2026 7:56 am" },
+      { handle: "moon90086_lover", followedAt: "Dec 02, 2026 7:50 am" },
+      { handle: "venkatamuni53", followedAt: "Dec 02, 2026 7:50 am" },
+      { handle: "natesanramasami", followedAt: "Dec 02, 2026 7:47 am" },
+      { handle: "senthil.prabu.794", followedAt: "Dec 02, 2026 7:40 am" },
+      { handle: "egeleraj", followedAt: "Dec 02, 2026 7:36 am" },
+      { handle: "dhanapal4320", followedAt: "Dec 02, 2026 7:26 am" },
+      { handle: "dineshanitha7", followedAt: "Dec 02, 2026 7:24 am" },
+      { handle: "vinoth_vinu_27", followedAt: "Dec 02, 2026 6:58 am" },
+      { handle: "murthygang", followedAt: "Dec 02, 2026 6:44 am" },
+      { handle: "pinky7403717", followedAt: "Dec 02, 2026 6:43 am" },
+      { handle: "ganesh_d666", followedAt: "Dec 02, 2026 6:35 am" },
+      { handle: "budak_eypoh13", followedAt: "Dec 02, 2026 6:33 am" },
+      { handle: "smart_mubarak_official", followedAt: "Dec 02, 2026 6:27 am" },
+      { handle: "thangarajan568", followedAt: "Dec 02, 2026 6:25 am" },
+      { handle: "thavi5678", followedAt: "Dec 02, 2026 6:16 am" },
+      { handle: "rajan_c_p_r", followedAt: "Dec 02, 2026 6:00 am" },
+      { handle: "amcavallisekar", followedAt: "Dec 02, 2026 5:57 am" },
+      { handle: "meenbala2711", followedAt: "Dec 02, 2026 5:52 am" },
+      { handle: "_hixzxam_", followedAt: "Dec 02, 2026 5:51 am" },
+      { handle: "alone_boye_no_love07", followedAt: "Dec 02, 2026 5:49 am" },
+      { handle: "sp_vel", followedAt: "Dec 02, 2026 5:48 am" },
+      { handle: "look_____at___me", followedAt: "Dec 02, 2026 5:41 am" },
+      { handle: "gmohanakrishnan", followedAt: "Dec 02, 2026 5:12 am" },
+      { handle: "massprakash53", followedAt: "Dec 02, 2026 5:07 am" },
+      { handle: "alws_achuwz_", followedAt: "Dec 02, 2026 5:02 am" },
+      { handle: "tamilselvancsp", followedAt: "Dec 02, 2026 5:01 am" },
+      { handle: "arunneyy__", followedAt: "Dec 02, 2026 4:59 am" },
+      { handle: "itz_midhu_ii", followedAt: "Dec 02, 2026 4:53 am" },
+      { handle: "badboy_yaani", followedAt: "Dec 02, 2026 4:43 am" },
+      { handle: "ram_arthi1925", followedAt: "Dec 02, 2026 4:41 am" },
+      { handle: "tomu2383", followedAt: "Dec 02, 2026 4:39 am" },
+      { handle: "andal_palani", followedAt: "Dec 02, 2026 4:30 am" },
+      { handle: "magilravi", followedAt: "Dec 02, 2026 4:27 am" },
+      { handle: "dhanu26aadhivihaan28", followedAt: "Dec 02, 2026 4:21 am" },
+      { handle: "theeran_varun", followedAt: "Dec 02, 2026 4:16 am" },
+      { handle: "_bad_captain__46__", followedAt: "Dec 02, 2026 4:10 am" },
+      { handle: "tamilselvan0148", followedAt: "Dec 02, 2026 4:07 am" },
+      { handle: "arun_072024", followedAt: "Dec 02, 2026 4:03 am" },
+      { handle: "bi.lla3774", followedAt: "Dec 02, 2026 4:02 am" },
+      { handle: "dedhigasri", followedAt: "Dec 02, 2026 4:00 am" },
+      { handle: "chandru_maruthappan.k", followedAt: "Dec 02, 2026 3:59 am" },
+      { handle: "ar_nasar__", followedAt: "Dec 02, 2026 3:58 am" },
+      { handle: "raja_love_prema", followedAt: "Dec 02, 2026 3:54 am" },
+      { handle: "tamil__shivan__147", followedAt: "Dec 02, 2026 3:53 am" },
+      { handle: "arunansathiyakumaran", followedAt: "Dec 02, 2026 3:44 am" },
+      { handle: "ajithkhan57", followedAt: "Dec 02, 2026 3:21 am" },
+      { handle: "call_me_pookieee_", followedAt: "Dec 02, 2026 3:21 am" },
+      { handle: "bojan_g3", followedAt: "Dec 02, 2026 3:19 am" },
+      { handle: "joyal52674", followedAt: "Dec 02, 2026 3:14 am" },
+      { handle: "gunalselvam1", followedAt: "Dec 02, 2026 3:12 am" },
+      { handle: "suresh_nadar_05", followedAt: "Dec 02, 2026 3:05 am" },
+      { handle: "vuvinoth", followedAt: "Dec 02, 2026 2:50 am" },
+      { handle: "subash_sandy_ss", followedAt: "Dec 02, 2026 2:49 am" },
+      { handle: "vishwanath_mudaliar", followedAt: "Dec 02, 2026 2:46 am" },
+      { handle: "kavinkitty9", followedAt: "Dec 02, 2026 2:39 am" },
+      { handle: "kamarajs63127", followedAt: "Dec 02, 2026 2:39 am" },
+      { handle: "pazhanivel.murugan", followedAt: "Dec 02, 2026 2:37 am" },
+      { handle: "itz__me__vimala", followedAt: "Dec 02, 2026 2:29 am" },
+      { handle: "mr_sullan_surya___", followedAt: "Dec 02, 2026 2:20 am" },
+      { handle: "earlystar23", followedAt: "Dec 02, 2026 2:19 am" },
+      { handle: "komadhavan", followedAt: "Dec 02, 2026 2:15 am" },
+      { handle: "paul_5997", followedAt: "Dec 02, 2026 2:07 am" },
+      { handle: "sibiraj4811", followedAt: "Dec 02, 2026 2:06 am" },
+      { handle: "rradha30357", followedAt: "Dec 02, 2026 1:59 am" },
+      { handle: "rx_raj_143_", followedAt: "Dec 02, 2026 1:58 am" },
+      { handle: "mr_ponnar_007", followedAt: "Dec 02, 2026 1:55 am" },
+      { handle: "mt_kumara_08", followedAt: "Dec 02, 2026 1:52 am" },
+      { handle: "zeha_niya", followedAt: "Dec 02, 2026 1:51 am" },
+      { handle: "ruksana786ruksana786", followedAt: "Dec 02, 2026 1:47 am" },
+      { handle: "_raja._.xz", followedAt: "Dec 02, 2026 1:38 am" },
+      { handle: "maha.lakshmi9397", followedAt: "Dec 02, 2026 1:32 am" },
+      { handle: "cal_me_at_tn_45_rider_", followedAt: "Dec 02, 2026 1:23 am" },
+      { handle: "bear.9331955", followedAt: "Dec 02, 2026 1:18 am" },
+      { handle: "saran_ukt_", followedAt: "Dec 02, 2026 1:18 am" },
+      { handle: "venuaravindh79", followedAt: "Dec 02, 2026 1:06 am" },
+      { handle: "_mr_dark_x_prince_667", followedAt: "Dec 02, 2026 1:01 am" },
+      { handle: "rajagopal1017", followedAt: "Dec 02, 2026 12:54 am" },
+      { handle: "its___me___solo___fighter", followedAt: "Dec 02, 2026 12:43 am" },
+      { handle: "aadhavan448", followedAt: "Dec 02, 2026 12:39 am" },
+      { handle: "asif.sharf", followedAt: "Dec 02, 2026 12:35 am" },
+      { handle: "muralimurali6043", followedAt: "Dec 02, 2026 12:35 am" },
+      { handle: "azar98422", followedAt: "Dec 02, 2026 12:25 am" },
+      { handle: "ashiqbinbasheer", followedAt: "Dec 02, 2026 12:23 am" },
+      { handle: "moorthitt88", followedAt: "Dec 02, 2026 12:19 am" },
+      { handle: "mr_antony_s", followedAt: "Dec 02, 2026 12:18 am" },
+      { handle: "manikandan58646", followedAt: "Dec 02, 2026 12:10 am" },
+      { handle: "sowmiprakash7", followedAt: "Dec 02, 2026 12:03 am" }
+    ];
+
+    // All scene groups declared upfront before any function runs
+    var scene = null;
+    var camera = null;
+    var renderer = null;
+    var raycaster = null;
+    var groundPlane = null;
+    var pointerNDC = new THREE.Vector2();
+
+    var groundGroup = new THREE.Group();
+    var roadsGroup = new THREE.Group();
+    var palaceGroup = new THREE.Group();
+    var builderGroup = new THREE.Group();
+    var landmarksGroup = new THREE.Group();
+    var homesGroup = new THREE.Group();
+    var trafficGroup = new THREE.Group();
+    var pedGroup = new THREE.Group();
+    var selectionGroup = new THREE.Group();
+
+    // State collections
+    var followerRoster = [];
+    var rosterByHandle = Object.create(null);
+    var builtVillas = [];
+    var villaByHandle = Object.create(null);
+    var activeBuild = null;
+    var activeVerifyEndpoint = "";
+    var verifyPollTimer = null;
+
+    var openPlots = [];
+    var mesh1Body = null;
+    var mesh1Roof = null;
+    var mesh2Body = null;
+    var mesh2Roof = null;
+    var meshHitboxes = null;
+    var instanceVillaMap = [];
+
+    // Animated entities
+    var palaceCrest = null;
+    var palaceFountainWater = null;
+    var palaceHeli = null;
+    var heliMainRotor = null;
+    var heliTailRotor = null;
+    var guardsList = [];
+    var vehiclesList = [];
+    var pedsList = [];
+    var siteRisingMesh = null;
+    var selectionPad = null;
+    var selectionSonar = null;
+    var selectionPin = null;
+
+    // Camera navigation state
+    var camTarget = new THREE.Vector3(0, 0, 8);
+    var camYaw = 0.62;
+    var camPitch = 0.68;
+    var camDistance = 92;
+    var heldCamAction = null;
+    var interactionMode = "pan"; // "pan" | "orbit"
+
+    var isDragging = false;
+    var dragStartX = 0;
+    var dragStartY = 0;
+    var lastPtrX = 0;
+    var lastPtrY = 0;
+    var activeTouches = Object.create(null);
+    var lastPinchDist = null;
+    var lastPinchMid = null;
+    var lastFrameTime = performance.now();
+
+    // =========================================================================
+    // 2. HELPER FUNCTIONS (Declared BEFORE functions that call them)
+    // =========================================================================
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function normalizeHandle(raw) {
+      return String(raw || "").trim().replace(/^@+/, "").toLowerCase();
+    }
+
+    function hashString(str) {
+      var h = 0;
+      for (var i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+      }
+      return Math.abs(h);
+    }
+
+    function showBanner(msg) {
+      var banner = byId("status-banner");
+      var text = byId("status-banner-text");
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function hideBanner() {
+      var banner = byId("status-banner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    function createLabelTexture(titleText, subText, accentHex) {
+      var canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 160;
+      var ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = accentHex || "#fbbf24";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+      ctx.fillStyle = accentHex || "#fbbf24";
+      ctx.font = "900 36px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(titleText, canvas.width / 2, 56);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 22px Inter, sans-serif";
+      ctx.fillText(subText, canvas.width / 2, 114);
+
+      var tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function updateHudCounters() {
+      var builtPill = byId("built-count-pill");
+      var rosterPill = byId("roster-count-pill");
+      var plotsLabel = byId("available-plots-label");
+      var remainingPlots = Math.max(0, openPlots.length - (activeBuild ? 1 : 0));
+
+      if (builtPill) builtPill.textContent = builtVillas.length + " Villas";
+      if (rosterPill) rosterPill.textContent = followerRoster.length + " Roster";
+      if (plotsLabel) plotsLabel.textContent = remainingPlots + " open plots on city blocks";
+    }
+
+    // =========================================================================
+    // 3. ROSTER MANAGEMENT & MULTI-FILE PARSER (.html, .json, .csv, .txt)
+    // =========================================================================
+    function addFollowersToRoster(entries) {
+      var addedCount = 0;
+      for (var i = 0; i < entries.length; i++) {
+        var raw = entries[i];
+        var h = normalizeHandle(raw && raw.handle ? raw.handle : raw);
+        if (!h || h === "sheru_team__") continue;
+        var ts = (raw && raw.followedAt) ? String(raw.followedAt).trim() : "Follower Roster";
+        if (!rosterByHandle[h]) {
+          var item = { handle: h, followedAt: ts };
+          rosterByHandle[h] = item;
+          followerRoster.push(item);
+          addedCount++;
+        } else if (ts && ts !== "Follower Roster" && rosterByHandle[h].followedAt === "Follower Roster") {
+          rosterByHandle[h].followedAt = ts;
+        }
+      }
+      updateHudCounters();
+      return addedCount;
+    }
+
+    function parseFollowersFromContent(rawText) {
+      var found = [];
+      var seen = Object.create(null);
+
+      function pushEntry(hRaw, tsRaw) {
+        var h = normalizeHandle(hRaw);
+        if (!h || h === "sheru_team__" || seen[h]) return;
+        seen[h] = true;
+        found.push({
+          handle: h,
+          followedAt: (tsRaw && String(tsRaw).trim()) || "Imported Follower"
+        });
+      }
+
+      // JSON array / object support
+      var trimmed = String(rawText || "").trim();
+      if (trimmed.charAt(0) === "[" || trimmed.charAt(0) === "{") {
+        try {
+          var jData = JSON.parse(trimmed);
+          var arr = Array.isArray(jData) ? jData : (Array.isArray(jData.followers) ? jData.followers : []);
+          for (var j = 0; j < arr.length; j++) {
+            var el = arr[j];
+            if (typeof el === "string") {
+              pushEntry(el, "JSON Import");
+            } else if (el && typeof el === "object") {
+              pushEntry(el.handle || el.username || el.user, el.followedAt || el.timestamp || "JSON Import");
+            }
+          }
+          if (found.length > 0) return found;
+        } catch (_) {}
+      }
+
+      // HTML export parsing (followers_1.html / followers_1_2.html)
+      if (trimmed.indexOf("<") !== -1) {
+        try {
+          var parser = new DOMParser();
+          var doc = parser.parseFromString(trimmed, "text/html");
+          var anchors = doc.querySelectorAll("a[href*='instagram.com/']");
+          for (var i = 0; i < anchors.length; i++) {
+            var a = anchors[i];
+            var href = a.getAttribute("href") || "";
+            var match = href.match(/instagram\.com\/_u\/([^/?#]+)|instagram\.com\/([^/?#]+)/i);
+            var h = (match && (match[1] || match[2])) || a.textContent;
+            var ts = "";
+            var parentRow = a.parentElement && a.parentElement.parentElement ? a.parentElement.parentElement : a.parentElement;
+            if (parentRow) {
+              var divs = parentRow.querySelectorAll("div");
+              for (var d = 0; d < divs.length; d++) {
+                var txt = (divs[d].textContent || "").trim();
+                if (txt && txt !== a.textContent.trim() && /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d{4}|am|pm)\b/i.test(txt)) {
+                  ts = txt;
+                  break;
+                }
+              }
+            }
+            pushEntry(h, ts || "HTML Import");
+          }
+          if (found.length > 0) return found;
+        } catch (_) {}
+      }
+
+      // CSV / TXT / URL line fallback
+      var urlMatches = trimmed.match(/instagram\.com\/([A-Za-z0-9._]+)/gi);
+      if (urlMatches) {
+        for (var u = 0; u < urlMatches.length; u++) {
+          pushEntry(urlMatches[u].replace(/instagram\.com\//i, ""), "Imported");
+        }
+      }
+
+      var lines = trimmed.split(/[\r\n]+/);
+      for (var l = 0; l < lines.length; l++) {
+        var parts = lines[l].split(/[,\t|;]+/);
+        var candidate = normalizeHandle(parts[0]);
+        if (/^[a-z0-9._]{2,32}$/.test(candidate)) {
+          pushEntry(candidate, parts[1] || "Imported");
+        }
+      }
+
+      return found;
+    }
+
+    // =========================================================================
+    // 4. CITY PLOT LAYOUT (36 + 72*k Avenues & Clear Central Palace Plaza)
+    // =========================================================================
+    function isOnRoad(x, z) {
+      var roadPositions = [-108, -36, 36, 108];
+      for (var i = 0; i < roadPositions.length; i++) {
+        if (Math.abs(x - roadPositions[i]) < 8.2 || Math.abs(z - roadPositions[i]) < 8.2) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function isReservedLandmark(x, z) {
+      // Central Golden Aranmanai Palace plaza around (0, 0, 0)
+      if (Math.abs(x) < 23 && Math.abs(z) < 23) return true;
+      // Constructor HQ
+      if (Math.abs(x - 16) < 6.5 && Math.abs(z - 25) < 6.5) return true;
+      // Bhai Tea Kadai
+      if (Math.abs(x - (-18)) < 6.5 && Math.abs(z - 25) < 6.5) return true;
+      // Sheru Talkies
+      if (Math.abs(x - 24) < 7.0 && Math.abs(z - (-16)) < 7.0) return true;
+      return false;
+    }
+
+    function buildOpenPlots() {
+      openPlots = [];
+      var blockCenters = [-144, -72, 0, 72, 144];
+      for (var bx = 0; bx < blockCenters.length; bx++) {
+        for (var bz = 0; bz < blockCenters.length; bz++) {
+          var cx = blockCenters[bx];
+          var cz = blockCenters[bz];
+          for (var dx = -BLOCK_HALF_SPAN; dx <= BLOCK_HALF_SPAN; dx += PLOT_SPACING) {
+            for (var dz = -BLOCK_HALF_SPAN; dz <= BLOCK_HALF_SPAN; dz += PLOT_SPACING) {
+              var px = cx + dx;
+              var pz = cz + dz;
+              if (Math.abs(px) > 176 || Math.abs(pz) > 176) continue;
+              if (isOnRoad(px, pz) || isReservedLandmark(px, pz)) continue;
+              openPlots.push({ x: px, z: pz });
+            }
+          }
+        }
+      }
+      openPlots.sort(function (a, b) {
+        return (a.x * a.x + a.z * a.z) - (b.x * b.x + b.z * b.z);
+      });
+    }
+
+    function popPlot(prefX, prefZ) {
+      if (typeof prefX === "number" && typeof prefZ === "number") {
+        for (var i = 0; i < openPlots.length; i++) {
+          if (Math.abs(openPlots[i].x - prefX) < 0.6 && Math.abs(openPlots[i].z - prefZ) < 0.6) {
+            return openPlots.splice(i, 1)[0];
+          }
+        }
+        return { x: prefX, z: prefZ };
+      }
+      return openPlots.shift() || null;
+    }
+
+    // =========================================================================
+    // 5. INSTANCED FOLLOWER VILLAS & ON-DEMAND CONSTRUCTION
+    // =========================================================================
+    function initVillaInstances() {
+      var body1Geo = new THREE.BoxGeometry(6.4, 3.8, 6.4);
+      var roof1Geo = new THREE.ConeGeometry(5.1, 2.2, 4);
+      roof1Geo.rotateY(Math.PI / 4);
+
+      var body2Geo = new THREE.BoxGeometry(6.4, 6.8, 6.4);
+      var roof2Geo = new THREE.ConeGeometry(5.2, 2.5, 4);
+      roof2Geo.rotateY(Math.PI / 4);
+
+      var sharedBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.52, metalness: 0.1 });
+      var sharedRoof1Mat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.48 });
+      var sharedRoof2Mat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 });
+      var hitboxMat = new THREE.MeshBasicMaterial({ visible: false });
+
+      mesh1Body = new THREE.InstancedMesh(body1Geo, sharedBodyMat, MAX_INSTANCES);
+      mesh1Roof = new THREE.InstancedMesh(roof1Geo, sharedRoof1Mat, MAX_INSTANCES);
+      mesh2Body = new THREE.InstancedMesh(body2Geo, sharedBodyMat, MAX_INSTANCES);
+      mesh2Roof = new THREE.InstancedMesh(roof2Geo, sharedRoof2Mat, MAX_INSTANCES);
+      meshHitboxes = new THREE.InstancedMesh(new THREE.BoxGeometry(7.2, 9.5, 7.2), hitboxMat, MAX_INSTANCES);
+
+      var allInst = [mesh1Body, mesh1Roof, mesh2Body, mesh2Roof, meshHitboxes];
+      for (var i = 0; i < allInst.length; i++) {
+        allInst[i].count = 0;
+        allInst[i].frustumCulled = false;
+        allInst[i].castShadow = true;
+        allInst[i].receiveShadow = true;
+        homesGroup.add(allInst[i]);
+      }
+
+      meshHitboxes.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 50000);
+      meshHitboxes.userData = { pickType: "villaHitbox" };
+    }
+
+    function rebuildVillaInstanceMatrices() {
+      if (!mesh1Body) return;
+      instanceVillaMap = [];
+
+      var count1 = 0;
+      var count2 = 0;
+      var dummy = new THREE.Object3D();
+      var color = new THREE.Color();
+
+      for (var i = 0; i < builtVillas.length; i++) {
+        var v = builtVillas[i];
+        var hNum = hashString(v.handle);
+        var twoStory = (hNum % 2) === 1;
+        color.setHex(VILLA_BODY_PALETTE[hNum % VILLA_BODY_PALETTE.length]);
+
+        if (!twoStory) {
+          dummy.position.set(v.x, 1.9, v.z);
+          dummy.rotation.y = (hNum % 4) * (Math.PI / 2);
+          dummy.updateMatrix();
+          mesh1Body.setMatrixAt(count1, dummy.matrix);
+          mesh1Body.setColorAt(count1, color);
+
+          dummy.position.set(v.x, 4.9, v.z);
+          dummy.updateMatrix();
+          mesh1Roof.setMatrixAt(count1, dummy.matrix);
+
+          dummy.position.set(v.x, 3.0, v.z);
+          dummy.rotation.y = 0;
+          dummy.updateMatrix();
+          meshHitboxes.setMatrixAt(count1 + count2, dummy.matrix);
+          instanceVillaMap[count1 + count2] = v;
+          count1++;
+        } else {
+          dummy.position.set(v.x, 3.4, v.z);
+          dummy.rotation.y = (hNum % 4) * (Math.PI / 2);
+          dummy.updateMatrix();
+          mesh2Body.setMatrixAt(count2, dummy.matrix);
+          mesh2Body.setColorAt(count2, color);
+
+          dummy.position.set(v.x, 7.9, v.z);
+          dummy.updateMatrix();
+          mesh2Roof.setMatrixAt(count2, dummy.matrix);
+
+          dummy.position.set(v.x, 4.5, v.z);
+          dummy.rotation.y = 0;
+          dummy.updateMatrix();
+          meshHitboxes.setMatrixAt(count1 + count2, dummy.matrix);
+          instanceVillaMap[count1 + count2] = v;
+          count2++;
+        }
+      }
+
+      mesh1Body.count = count1;
+      mesh1Roof.count = count1;
+      mesh2Body.count = count2;
+      mesh2Roof.count = count2;
+      meshHitboxes.count = count1 + count2;
+
+      mesh1Body.instanceMatrix.needsUpdate = true;
+      mesh1Roof.instanceMatrix.needsUpdate = true;
+      mesh2Body.instanceMatrix.needsUpdate = true;
+      mesh2Roof.instanceMatrix.needsUpdate = true;
+      meshHitboxes.instanceMatrix.needsUpdate = true;
+      if (mesh1Body.instanceColor) mesh1Body.instanceColor.needsUpdate = true;
+      if (mesh2Body.instanceColor) mesh2Body.instanceColor.needsUpdate = true;
+    }
+
+    function addBuiltVilla(handle, opts) {
+      var o = opts || {};
+      var clean = normalizeHandle(handle);
+      if (!clean) return null;
+
+      addFollowersToRoster([{ handle: clean, followedAt: o.followedAt || "Verified Follower" }]);
+
+      if (villaByHandle[clean]) {
+        return villaByHandle[clean];
+      }
+
+      var plot = popPlot(o.x, o.z);
+      if (!plot) return null;
+
+      var rosterRec = rosterByHandle[clean];
+      var rec = {
+        handle: clean,
+        x: plot.x,
+        z: plot.z,
+        followedAt: (rosterRec && rosterRec.followedAt) || o.followedAt || "Verified Follower",
+        builtAt: o.builtAt || "Pre-Populated"
+      };
+
+      builtVillas.push(rec);
+      villaByHandle[clean] = rec;
+      rebuildVillaInstanceMatrices();
+      saveBuiltVillas();
+      updateHudCounters();
+      return rec;
+    }
+
+    function saveBuiltVillas() {
+      try {
+        localStorage.setItem(STORAGE_BUILT, JSON.stringify(builtVillas));
+      } catch (_) {}
+    }
+
+    function populateInitialFollowerVillas() {
+      // Load saved villas first if present; otherwise pre-populate all deduplicated followers
+      try {
+        var savedRaw = localStorage.getItem(STORAGE_BUILT);
+        if (savedRaw) {
+          var savedList = JSON.parse(savedRaw);
+          if (Array.isArray(savedList) && savedList.length > 0) {
+            for (var s = 0; s < savedList.length; s++) {
+              var sv = savedList[s];
+              if (sv && sv.handle) {
+                addBuiltVilla(sv.handle, {
+                  x: sv.x,
+                  z: sv.z,
+                  followedAt: sv.followedAt,
+                  builtAt: sv.builtAt || "Saved"
+                });
+              }
+            }
+            return;
+          }
+        }
+      } catch (_) {}
+
+      for (var i = 0; i < followerRoster.length; i++) {
+        var f = followerRoster[i];
+        if (!addBuiltVilla(f.handle, { followedAt: f.followedAt, builtAt: "Roster Villa" })) {
+          break;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. SCENE BUILDERS: GROUND, NIGHT SKY STARS, AVENUES, PALACE, LANDMARKS,
+    //    TRAFFIC, PEDESTRIANS & ARCHITECTURAL SELECTION HIGHLIGHT
+    // =========================================================================
+    function buildGroundAndStarfield() {
+      var turfMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(560, 560),
+        new THREE.MeshStandardMaterial({ color: 0x0e231b, roughness: 0.9, metalness: 0.05 })
+      );
+      turfMesh.rotation.x = -Math.PI / 2;
+      turfMesh.receiveShadow = true;
+      turfMesh.userData = { pickType: "ground" };
+      groundGroup.add(turfMesh);
+
+      // Night starfield dome/particles above city
+      var starCount = 450;
+      var starPositions = new Float32Array(starCount * 3);
+      for (var i = 0; i < starCount; i++) {
+        var angle = (i * 2.39996) % (Math.PI * 2);
+        var radius = 75 + ((i * 37) % 210);
+        starPositions[i * 3] = Math.cos(angle) * radius;
+        starPositions[i * 3 + 1] = 45 + ((i * 19) % 95);
+        starPositions[i * 3 + 2] = Math.sin(angle) * radius;
+      }
+      var starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+      var stars = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({ color: 0xfef08a, size: 1.15, transparent: true, opacity: 0.75 })
+      );
+      groundGroup.add(stars);
+    }
+
+    function buildAvenueGrid() {
+      var roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82, metalness: 0.1 });
+      var curbMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.72 });
+      var laneMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+      var roadCoords = [-108, -36, 36, 108];
+      for (var i = 0; i < roadCoords.length; i++) {
+        var c = roadCoords[i];
+
+        var nsRoad = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.08, 440), roadMat);
+        nsRoad.position.set(c, 0.04, 0);
+        nsRoad.receiveShadow = true;
+        nsRoad.userData = { pickType: "ground" };
+        roadsGroup.add(nsRoad);
+
+        var nsCurbL = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 440), curbMat);
+        nsCurbL.position.set(c - 6.85, 0.07, 0);
+        nsCurbL.receiveShadow = true;
+        roadsGroup.add(nsCurbL);
+
+        var nsCurbR = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 440), curbMat);
+        nsCurbR.position.set(c + 6.85, 0.07, 0);
+        nsCurbR.receiveShadow = true;
+        roadsGroup.add(nsCurbR);
+
+        var ewRoad = new THREE.Mesh(new THREE.BoxGeometry(440, 0.08, 11.6), roadMat);
+        ewRoad.position.set(0, 0.04, c);
+        ewRoad.receiveShadow = true;
+        ewRoad.userData = { pickType: "ground" };
+        roadsGroup.add(ewRoad);
+
+        var ewCurbT = new THREE.Mesh(new THREE.BoxGeometry(440, 0.14, 2.1), curbMat);
+        ewCurbT.position.set(0, 0.07, c - 6.85);
+        ewCurbT.receiveShadow = true;
+        roadsGroup.add(ewCurbT);
+
+        var ewCurbB = new THREE.Mesh(new THREE.BoxGeometry(440, 0.14, 2.1), curbMat);
+        ewCurbB.position.set(0, 0.07, c + 6.85);
+        ewCurbB.receiveShadow = true;
+        roadsGroup.add(ewCurbB);
+
+        for (var d = -180; d <= 180; d += 16) {
+          var dashNS = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 5.4), laneMat);
+          dashNS.position.set(c, 0.06, d);
+          roadsGroup.add(dashNS);
+
+          var dashEW = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.11, 0.32), laneMat);
+          dashEW.position.set(d, 0.06, c);
+          roadsGroup.add(dashEW);
+        }
+      }
+    }
+
+    function createVehicleAssembly(colorHex, lengthVal, heightVal, widthVal, isBus) {
+      var vGroup = new THREE.Group();
+      var bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.28, metalness: 0.65 });
+      var glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.15, metalness: 0.8 });
+      var tireMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.85 });
+
+      var body = new THREE.Mesh(new THREE.BoxGeometry(widthVal, heightVal * 0.6, lengthVal), bodyMat);
+      body.position.y = heightVal * 0.42;
+      body.castShadow = true;
+      vGroup.add(body);
+
+      var cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(widthVal * 0.86, heightVal * 0.42, lengthVal * (isBus ? 0.82 : 0.5)),
+        glassMat
+      );
+      cabin.position.set(0, heightVal * 0.84, isBus ? 0 : -lengthVal * 0.04);
+      cabin.castShadow = true;
+      vGroup.add(cabin);
+
+      var headBeam = new THREE.Mesh(
+        new THREE.BoxGeometry(widthVal * 0.72, 0.16, 0.12),
+        new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+      );
+      headBeam.position.set(0, heightVal * 0.46, lengthVal * 0.5 + 0.04);
+      vGroup.add(headBeam);
+
+      var tailBeam = new THREE.Mesh(
+        new THREE.BoxGeometry(widthVal * 0.72, 0.16, 0.12),
+        new THREE.MeshBasicMaterial({ color: 0xff1e42 })
+      );
+      tailBeam.position.set(0, heightVal * 0.46, -lengthVal * 0.5 - 0.04);
+      vGroup.add(tailBeam);
+
+      var tireGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 12);
+      tireGeo.rotateZ(Math.PI / 2);
+      var wheelPts = [
+        [-widthVal * 0.5, 0.42, lengthVal * 0.32],
+        [widthVal * 0.5, 0.42, lengthVal * 0.32],
+        [-widthVal * 0.5, 0.42, -lengthVal * 0.32],
+        [widthVal * 0.5, 0.42, -lengthVal * 0.32]
+      ];
+      for (var w = 0; w < wheelPts.length; w++) {
+        var wheel = new THREE.Mesh(tireGeo, tireMat);
+        wheel.position.set(wheelPts[w][0], wheelPts[w][1], wheelPts[w][2]);
+        vGroup.add(wheel);
+      }
+
+      return vGroup;
+    }
+
+    function buildRoyalAranmanaiPalace() {
+      palaceGroup.position.set(0, 0, 0);
+
+      var goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.82 });
+      var marbleMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4, metalness: 0.12 });
+      var gopuramTierMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.42, metalness: 0.35 });
+      var crimsonMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5, metalness: 0.2 });
+
+      // Royal Courtyard Plinth
+      var plinth = new THREE.Mesh(new THREE.BoxGeometry(30, 1.0, 28), marbleMat);
+      plinth.position.y = 0.5;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      palaceGroup.add(plinth);
+
+      // Main Aranmanai Palace Body
+      var mainHall = new THREE.Mesh(new THREE.BoxGeometry(19, 7.2, 15), marbleMat);
+      mainHall.position.set(0, 4.6, -1.5);
+      mainHall.castShadow = true;
+      mainHall.receiveShadow = true;
+      palaceGroup.add(mainHall);
+
+      // Multi-tier South Indian Gopuram Roof / Dome
+      var tier1 = new THREE.Mesh(new THREE.BoxGeometry(11.5, 1.6, 9.0), gopuramTierMat);
+      tier1.position.set(0, 9.0, -1.5);
+      tier1.castShadow = true;
+      palaceGroup.add(tier1);
+
+      var tier2 = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.6, 6.4), goldMat);
+      tier2.position.set(0, 10.6, -1.5);
+      tier2.castShadow = true;
+      palaceGroup.add(tier2);
+
+      var tier3 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.5, 4.2), gopuramTierMat);
+      tier3.position.set(0, 12.1, -1.5);
+      tier3.castShadow = true;
+      palaceGroup.add(tier3);
+
+      var kalasamDome = new THREE.Mesh(new THREE.ConeGeometry(3.2, 3.6, 4), goldMat);
+      kalasamDome.position.set(0, 14.6, -1.5);
+      kalasamDome.rotation.y = Math.PI / 4;
+      kalasamDome.castShadow = true;
+      palaceGroup.add(kalasamDome);
+
+      // Corner Golden Towers
+      var corners = [[-12.2, -11.2], [12.2, -11.2], [-12.2, 9.2], [12.2, 9.2]];
+      for (var c = 0; c < corners.length; c++) {
+        var col = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 10.5, 12), marbleMat);
+        col.position.set(corners[c][0], 6.25, corners[c][1]);
+        col.castShadow = true;
+        palaceGroup.add(col);
+
+        var cap = new THREE.Mesh(new THREE.SphereGeometry(1.75, 12, 12), goldMat);
+        cap.position.set(corners[c][0], 11.7, corners[c][1]);
+        cap.castShadow = true;
+        palaceGroup.add(cap);
+      }
+
+      // Glowing '👑 SHERU · @sheru_team__' Crest Plaque
+      palaceCrest = new THREE.Mesh(
+        new THREE.BoxGeometry(12.2, 2.8, 0.45),
+        new THREE.MeshBasicMaterial({ map: createLabelTexture("👑 SHERU · @sheru_team__", "ROYAL ARANMANAI PALACE", "#fbbf24") })
+      );
+      palaceCrest.position.set(0, 7.2, 6.2);
+      palaceGroup.add(palaceCrest);
+
+      // Rooftop Helipad + Animated Helicopter
+      var heliGroup = new THREE.Group();
+      heliGroup.position.set(7.6, 8.35, -1.5);
+      var padDisk = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.1, 3.1, 0.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+      );
+      heliGroup.add(padDisk);
+
+      var padRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.3, 2.75, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+      );
+      padRing.rotation.x = -Math.PI / 2;
+      padRing.position.y = 0.12;
+      heliGroup.add(padRing);
+
+      palaceHeli = new THREE.Group();
+      palaceHeli.position.set(0, 0.95, 0);
+      var hFuselage = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.05, 3.1), goldMat);
+      hFuselage.castShadow = true;
+      palaceHeli.add(hFuselage);
+
+      var hBoom = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 2.2), crimsonMat);
+      hBoom.position.set(0, 0.15, -2.4);
+      palaceHeli.add(hBoom);
+
+      heliMainRotor = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 0.08, 0.28),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      heliMainRotor.position.set(0, 0.72, 0.2);
+      palaceHeli.add(heliMainRotor);
+
+      heliTailRotor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.15, 0.2),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      heliTailRotor.position.set(0.2, 0.22, -3.45);
+      palaceHeli.add(heliTailRotor);
+
+      heliGroup.add(palaceHeli);
+      palaceGroup.add(heliGroup);
+
+      // Courtyard Fountain
+      var fRim = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.6, 4.0, 0.6, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.3, metalness: 0.3 })
+      );
+      fRim.position.set(0, 1.3, 9.8);
+      palaceGroup.add(fRim);
+
+      palaceFountainWater = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.15, 3.15, 0.25, 24),
+        new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          roughness: 0.15,
+          metalness: 0.2,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.4
+        })
+      );
+      palaceFountainWater.position.set(0, 1.55, 9.8);
+      palaceGroup.add(palaceFountainWater);
+
+      var fSpire = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.2, 8), goldMat);
+      fSpire.position.set(0, 2.35, 9.8);
+      palaceGroup.add(fSpire);
+
+      // Armed Guards with Visible Rifles & Red Laser Sights
+      var guardSuitMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55 });
+      var rifleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 });
+      var laserMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
+
+      var guardCoords = [
+        [-9.5, 12.6, 0], [-4.8, 12.6, 0], [4.8, 12.6, 0], [9.5, 12.6, 0],
+        [-13.8, 3.5, Math.PI / 2], [-13.8, -3.5, Math.PI / 2],
+        [13.8, 3.5, -Math.PI / 2], [13.8, -3.5, -Math.PI / 2]
+      ];
+      guardsList = [];
+      for (var g = 0; g < guardCoords.length; g++) {
+        var gc = guardCoords[g];
+        var gObj = new THREE.Group();
+        gObj.position.set(gc[0], 1.0, gc[1]);
+        gObj.rotation.y = gc[2];
+
+        var torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.5, 0.42), guardSuitMat);
+        torso.position.y = 0.75;
+        torso.castShadow = true;
+        gObj.add(torso);
+
+        var head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), goldMat);
+        head.position.y = 1.78;
+        gObj.add(head);
+
+        var rifle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 1.45), rifleMat);
+        rifle.position.set(0.28, 1.12, 0.55);
+        gObj.add(rifle);
+
+        var laserLine = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 7.2, 6), laserMat);
+        laserLine.rotation.x = Math.PI / 2;
+        laserLine.position.set(0.28, 1.12, 4.8);
+        gObj.add(laserLine);
+
+        palaceGroup.add(gObj);
+        guardsList.push({ obj: gObj, phase: g * 0.75 });
+      }
+
+      // Luxury SUV / Car Fleet in Palace Courtyard
+      var fleet = [
+        { x: -16.5, z: 14.5, color: 0x090d16, len: 4.5, hgt: 1.58, wid: 1.95, rotY: 0.25, isBus: false },
+        { x: -11.2, z: 16.5, color: 0x090d16, len: 4.5, hgt: 1.58, wid: 1.95, rotY: 0.15, isBus: false },
+        { x: 14.5, z: 15.2, color: 0xdc2626, len: 3.9, hgt: 1.08, wid: 1.9, rotY: -0.22, isBus: false }
+      ];
+      for (var fIdx = 0; fIdx < fleet.length; fIdx++) {
+        var fl = fleet[fIdx];
+        var car = createVehicleAssembly(fl.color, fl.len, fl.hgt, fl.wid, fl.isBus);
+        car.position.set(fl.x, 0.1, fl.z);
+        car.rotation.y = fl.rotY;
+        palaceGroup.add(car);
+      }
+
+      // Tag palace meshes for raycasting
+      palaceGroup.traverse(function (obj) {
+        if (obj.isMesh) {
+          obj.userData = {
+            pickType: "landmark",
+            landmarkKey: "king",
+            x: 0,
+            z: 0,
+            title: "👑 SHERU · @sheru_team__",
+            subtitle: "Royal Aranmanai Palace with multi-tier Gopuram roof, helipad, guards & luxury fleet.",
+            coords: "Center (0, 0)",
+            status: "Royal Palace"
+          };
+        }
+      });
+    }
+
+    function tagLandmarkMeshes(group, key, x, z, title, subtitle, coords, status) {
+      group.traverse(function (child) {
+        if (child.isMesh) {
+          child.userData = {
+            pickType: "landmark",
+            landmarkKey: key,
+            x: x,
+            z: z,
+            title: title,
+            subtitle: subtitle,
+            coords: coords,
+            status: status
+          };
+        }
+      });
+    }
+
+    function buildLandmarks() {
+      // 1. Constructor HQ
+      var hq = new THREE.Group();
+      hq.position.set(16, 0, 25);
+      var hqHall = new THREE.Mesh(
+        new THREE.BoxGeometry(8.5, 5.2, 8.0),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.3 })
+      );
+      hqHall.position.y = 2.6;
+      hqHall.castShadow = true;
+      hq.add(hqHall);
+
+      var hqSign = new THREE.Mesh(
+        new THREE.BoxGeometry(7.8, 1.4, 0.35),
+        new THREE.MeshBasicMaterial({ map: createLabelTexture("🏗️ CONSTRUCTOR HQ", "VILLAGE BUILD COMMAND", "#34d399") })
+      );
+      hqSign.position.set(0, 6.1, 4.1);
+      hq.add(hqSign);
+
+      var mast = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 9.5, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 })
+      );
+      mast.position.set(4.5, 4.75, -2.5);
+      hq.add(mast);
+
+      var boom = new THREE.Mesh(
+        new THREE.BoxGeometry(9.0, 0.55, 0.55),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.3 })
+      );
+      boom.position.set(1.2, 9.3, -2.5);
+      hq.add(boom);
+
+      tagLandmarkMeshes(hq, "hq", 16, 25, "🏗️ Constructor HQ", "Village construction headquarters coordinating follower villa builds.", "Plot (16, 25)", "Active");
+      landmarksGroup.add(hq);
+
+      // 2. Bhai Tea Kadai
+      var tea = new THREE.Group();
+      tea.position.set(-18, 0, 25);
+      var teaShop = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 3.6, 6.2),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 })
+      );
+      teaShop.position.y = 1.8;
+      teaShop.castShadow = true;
+      tea.add(teaShop);
+
+      var teaCanopy = new THREE.Mesh(
+        new THREE.BoxGeometry(7.8, 0.5, 7.0),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 })
+      );
+      teaCanopy.position.y = 3.85;
+      tea.add(teaCanopy);
+
+      var teaSign = new THREE.Mesh(
+        new THREE.BoxGeometry(7.0, 1.25, 0.32),
+        new THREE.MeshBasicMaterial({ map: createLabelTexture("☕ BHAI TEA KADAI", "MASALA CHAI & SULIMANI", "#fde047") })
+      );
+      teaSign.position.set(0, 4.75, 3.2);
+      tea.add(teaSign);
+
+      tagLandmarkMeshes(tea, "tea", -18, 25, "☕ Bhai Tea Kadai", "Iconic tea stall where followers and builders gather for chai.", "Plot (-18, 25)", "Open");
+      landmarksGroup.add(tea);
+
+      // 3. Sheru Talkies
+      var talkies = new THREE.Group();
+      talkies.position.set(24, 0, -16);
+      var hall = new THREE.Mesh(
+        new THREE.BoxGeometry(10.5, 6.4, 12.0),
+        new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.45, metalness: 0.35 })
+      );
+      hall.position.y = 3.2;
+      hall.castShadow = true;
+      talkies.add(hall);
+
+      var sign = new THREE.Mesh(
+        new THREE.BoxGeometry(9.8, 1.65, 0.45),
+        new THREE.MeshBasicMaterial({ map: createLabelTexture("🎬 SHERU TALKIES", "@SHERU_TEAM__ CINEMA", "#fb7185") })
+      );
+      sign.position.set(0, 7.2, 6.1);
+      talkies.add(sign);
+
+      tagLandmarkMeshes(talkies, "talkies", 24, -16, "🎬 Sheru Talkies", "Cinema hall showcasing @sheru_team__ edits, reels & village events.", "Plot (24, -16)", "Screening");
+      landmarksGroup.add(talkies);
+    }
+
+    function buildTrafficAndPedestrians() {
+      var avenues = [-108, -36, 36, 108];
+      var models = [
+        { color: 0xf97316, len: 7.2, hgt: 2.3, wid: 2.35, isBus: true },
+        { color: 0x0ea5e9, len: 4.5, hgt: 1.6, wid: 1.95, isBus: false },
+        { color: 0xeab308, len: 4.0, hgt: 1.3, wid: 1.8, isBus: false },
+        { color: 0x10b981, len: 2.8, hgt: 1.55, wid: 1.45, isBus: false }
+      ];
+
+      vehiclesList = [];
+      for (var i = 0; i < 20; i++) {
+        var m = models[i % models.length];
+        var axis = (i % 2 === 0) ? "x" : "z";
+        var lane = avenues[i % avenues.length];
+        var dir = (i % 4 < 2) ? 1 : -1;
+        var vMesh = createVehicleAssembly(m.color, m.len, m.hgt, m.wid, m.isBus);
+        var startCoord = ((i * 37) % 300) - 150;
+
+        if (axis === "x") {
+          vMesh.position.set(startCoord, 0.08, lane + dir * 2.5);
+          vMesh.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        } else {
+          vMesh.position.set(lane - dir * 2.5, 0.08, startCoord);
+          vMesh.rotation.y = dir > 0 ? 0 : Math.PI;
+        }
+
+        trafficGroup.add(vMesh);
+        vehiclesList.push({ mesh: vMesh, axis: axis, lane: lane, dir: dir, speed: 14 + (i % 5) * 3.1 });
+      }
+
+      pedsList = [];
+      var pedShirts = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0xa78bfa, 0x34d399, 0xfb923c];
+      for (var p = 0; p < 32; p++) {
+        var pg = new THREE.Group();
+        var body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 1.05, 0.35),
+          new THREE.MeshStandardMaterial({ color: pedShirts[p % pedShirts.length], roughness: 0.7 })
+        );
+        body.position.y = 0.85;
+        pg.add(body);
+
+        var head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 })
+        );
+        head.position.y = 1.62;
+        pg.add(head);
+
+        var pAxis = (p % 2 === 0) ? "z" : "x";
+        var sidewalk = avenues[p % avenues.length] + ((p % 4 < 2) ? 6.85 : -6.85);
+        var pDir = (p % 3 === 0) ? -1 : 1;
+        var pPos = ((p * 23) % 260) - 130;
+
+        if (pAxis === "z") {
+          pg.position.set(sidewalk, 0.14, pPos);
+          pg.rotation.y = pDir > 0 ? 0 : Math.PI;
+        } else {
+          pg.position.set(pPos, 0.14, sidewalk);
+          pg.rotation.y = pDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        }
+
+        pedGroup.add(pg);
+        pedsList.push({ group: pg, axis: pAxis, sidewalk: sidewalk, dir: pDir, speed: 3.4 + (p % 4) * 0.65, phase: p * 0.85 });
+      }
+    }
+
+    function buildSelectionHighlight() {
+      // Grounded architectural plot pad
+      selectionPad = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 0.18, 8.6),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, metalness: 0.5 })
+      );
+      selectionPad.position.y = 0.09;
+      selectionPad.visible = false;
+      selectionGroup.add(selectionPad);
+
+      // Sonar ring on ground
+      var sonarGeo = new THREE.RingGeometry(5.2, 6.0, 36);
+      sonarGeo.rotateX(-Math.PI / 2);
+      selectionSonar = new THREE.Mesh(
+        sonarGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      selectionSonar.position.y = 0.22;
+      selectionSonar.visible = false;
+      selectionGroup.add(selectionSonar);
+
+      // Bobbing golden pin above selection
+      selectionPin = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.15, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.2, metalness: 0.75, emissive: 0xd97706, emissiveIntensity: 0.45 })
+      );
+      selectionPin.visible = false;
+      selectionGroup.add(selectionPin);
+    }
+
+    function applySelectionHighlight(x, z, topY) {
+      if (!selectionPad || !selectionSonar || !selectionPin) return;
+      selectionPad.position.set(x, 0.09, z);
+      selectionPad.visible = true;
+
+      selectionSonar.position.set(x, 0.22, z);
+      selectionSonar.scale.set(1, 1, 1);
+      selectionSonar.visible = true;
+
+      selectionPin.position.set(x, (topY || 9.5) + 2.5, z);
+      selectionPin.visible = true;
+    }
+
+    function clearSelectionHighlight() {
+      if (selectionPad) selectionPad.visible = false;
+      if (selectionSonar) selectionSonar.visible = false;
+      if (selectionPin) selectionPin.visible = false;
+      var card = byId("inspector-card");
+      if (card) card.classList.add("hidden");
+    }
+
+    function inspectVilla(villa, fly) {
+      if (!villa) return;
+      byId("insp-badge").textContent = "FOLLOWER VILLA";
+      byId("insp-badge").className = "inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 mb-1";
+      byId("insp-title").textContent = "@" + villa.handle;
+      byId("insp-subtitle").textContent = "Followed: " + villa.followedAt + " · Status: " + villa.builtAt;
+      byId("insp-coords").textContent = "Plot (" + Math.round(villa.x) + ", " + Math.round(villa.z) + ")";
+      byId("insp-status").textContent = "✓ @sheru_team__ Follower";
+      byId("insp-status").className = "text-emerald-300 font-semibold";
+      byId("inspector-card").classList.remove("hidden");
+
+      var topH = (hashString(villa.handle) % 2 === 1) ? 9.5 : 6.2;
+      applySelectionHighlight(villa.x, villa.z, topH);
+      if (fly) flyTo(villa.x, villa.z, 22, 0.62);
+    }
+
+    function inspectLandmark(info, fly) {
+      if (!info) return;
+      var isPalace = info.landmarkKey === "king";
+      byId("insp-badge").textContent = isPalace ? "ROYAL ARANMANAI" : "CITY LANDMARK";
+      byId("insp-badge").className = "inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/35 mb-1";
+      byId("insp-title").textContent = info.title;
+      byId("insp-subtitle").textContent = info.subtitle;
+      byId("insp-coords").textContent = info.coords || "Sheru Bhai Village";
+      byId("insp-status").textContent = info.status || "Active";
+      byId("insp-status").className = "text-amber-300 font-semibold";
+      byId("inspector-card").classList.remove("hidden");
+
+      var lx = typeof info.x === "number" ? info.x : 0;
+      var lz = typeof info.z === "number" ? info.z : 0;
+      var topH = isPalace ? 16.5 : 8.5;
+      applySelectionHighlight(lx, lz, topH);
+      if (fly) flyTo(lx, lz, isPalace ? 42 : 26, 0.62);
+    }
+
+    // =========================================================================
+    // 7. LIVE CONSTRUCTION SITE & STRICT FAIL-CLOSED FOLLOW VERIFICATION
+    // =========================================================================
+    function renderBuilderRig() {
+      clearBuilderRig();
+      if (!activeBuild) return;
+
+      var pad = new THREE.Mesh(
+        new THREE.BoxGeometry(7.6, 0.35, 7.6),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })
+      );
+      pad.position.set(activeBuild.x, 0.175, activeBuild.z);
+      builderGroup.add(pad);
+
+      siteRisingMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(6.2, 6.4, 6.2),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.38, metalness: 0.25 })
+      );
+      siteRisingMesh.position.set(activeBuild.x, 0.35, activeBuild.z);
+      siteRisingMesh.scale.set(1, 0.06, 1);
+      builderGroup.add(siteRisingMesh);
+    }
+
+    function clearBuilderRig() {
+      while (builderGroup.children.length > 0) {
+        builderGroup.remove(builderGroup.children[0]);
+      }
+      siteRisingMesh = null;
+    }
+
+    function tickActiveBuild(nowMs) {
+      if (!activeBuild) {
+        byId("build-status-pill").classList.add("hidden");
+        return;
+      }
+
+      var elapsed = Math.max(0, nowMs - activeBuild.startTime);
+      var ratio = Math.min(1, elapsed / activeBuild.duration);
+      var pct = Math.floor(ratio * 100);
+      var remSec = Math.max(0, Math.ceil((activeBuild.duration - elapsed) / 1000));
+      var mins = Math.floor(remSec / 60);
+      var secs = remSec % 60;
+
+      byId("build-status-pill").classList.remove("hidden");
+      byId("build-handle-label").textContent = "@" + activeBuild.handle;
+      byId("build-pct-label").textContent = pct + "%";
+      byId("build-eta-label").textContent = mins + "m " + (secs < 10 ? "0" : "") + secs + "s";
+
+      if (siteRisingMesh) {
+        var hScale = Math.max(0.06, ratio);
+        siteRisingMesh.scale.set(1, hScale, 1);
+        siteRisingMesh.position.y = 0.35 + (6.4 * hScale) * 0.5;
+      }
+
+      if (ratio >= 1) {
+        finishActiveBuildNow();
+      }
+    }
+
+    function finishActiveBuildNow() {
+      if (!activeBuild) return;
+      var h = activeBuild.handle;
+      var bx = activeBuild.x;
+      var bz = activeBuild.z;
+      activeBuild = null;
+      try { localStorage.removeItem(STORAGE_ACTIVE_BUILD); } catch (_) {}
+      clearBuilderRig();
+      byId("build-status-pill").classList.add("hidden");
+
+      var created = addBuiltVilla(h, {
+        x: bx,
+        z: bz,
+        followedAt: "Verified Follower",
+        builtAt: "Live Completed"
+      });
+      if (created) {
+        inspectVilla(created, true);
+        showBanner("🎉 Villa completed for @" + h + " in Sheru Bhai Village!");
+      }
+    }
+
+    function restoreActiveBuild() {
+      try {
+        var raw = localStorage.getItem(STORAGE_ACTIVE_BUILD);
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        if (data && data.handle && typeof data.startTime === "number") {
+          activeBuild = {
+            handle: normalizeHandle(data.handle),
+            x: data.x,
+            z: data.z,
+            startTime: data.startTime,
+            duration: data.duration || BUILD_DURATION_MS
+          };
+          renderBuilderRig();
+          tickActiveBuild(Date.now());
+        }
+      } catch (_) {}
+    }
+
+    function getVerifyApiUrl() {
+      var inp = byId("verify-api-input");
+      var url = inp ? String(inp.value || "").trim() : activeVerifyEndpoint;
+      if (url) {
+        activeVerifyEndpoint = url;
+        try { localStorage.setItem(STORAGE_VERIFY_API, url); } catch (_) {}
+      }
+      return url;
+    }
+
+    function stopPollingVerify() {
+      if (verifyPollTimer) {
+        clearInterval(verifyPollTimer);
+        verifyPollTimer = null;
+      }
+    }
+
+    function setFollowUiState(mode, handle, customHtml) {
+      var pill = byId("follow-status-pill");
+      var msg = byId("follow-verify-msg");
+      var actions = byId("non-follower-actions");
+      var clean = normalizeHandle(handle);
+      if (!pill || !msg || !actions) return;
+
+      if (mode === "checking") {
+        pill.textContent = "⏳ Checking...";
+        pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/35";
+        msg.innerHTML = customHtml || ('Checking live follow status for <span class="text-cyan-300 font-semibold">@' + clean + '</span> on <span class="text-amber-300 font-semibold">@sheru_team__</span>...');
+        actions.classList.add("hidden");
+      } else if (mode === "verified") {
+        pill.textContent = "✓ Verified Follower";
+        pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35";
+        msg.innerHTML = customHtml || ('Verified <span class="text-emerald-300 font-bold">@' + clean + '</span> follows <span class="text-amber-300 font-semibold">@sheru_team__</span>. Starting construction...');
+        actions.classList.add("hidden");
+      } else if (mode === "unverified") {
+        pill.textContent = "✕ Not Following";
+        pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/35";
+        msg.innerHTML = customHtml || ('<span class="text-rose-300 font-bold">@' + clean + '</span> is not following <span class="text-amber-300 font-semibold">@sheru_team__</span>. Follow first, then tap <span class="text-emerald-300 font-semibold">"I Followed — Check Again"</span>.');
+        actions.classList.remove("hidden");
+      } else if (mode === "locked") {
+        pill.textContent = "🔒 Fail-Closed Locked";
+        pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/35";
+        msg.innerHTML = customHtml || 'Fail-closed guard active: configure a live follow verification API endpoint or open a verified build link.';
+        actions.classList.remove("hidden");
+      } else {
+        pill.textContent = "Awaiting Check";
+        pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-white/10";
+        msg.innerHTML = customHtml || 'Enter an Instagram username and click <span class="text-amber-300 font-semibold">Verify &amp; Build</span> to check real-time follow status.';
+        actions.classList.add("hidden");
+      }
+    }
+
+    function extractVerifiedBoolean(payload, cleanHandle) {
+      if (!payload || typeof payload !== "object") return false;
+      if (
+        payload.verified === true ||
+        payload.verified === 1 ||
+        payload.verified === "1" ||
+        String(payload.verified).toLowerCase() === "true" ||
+        payload.follows === true ||
+        payload.is_following === true ||
+        payload.is_user_follow_business === true
+      ) {
+        return true;
+      }
+      if (payload.users && typeof payload.users === "object" && payload.users[cleanHandle]) {
+        var u = payload.users[cleanHandle];
+        return Boolean(u.verified === true || u.verified === 1 || u.follows === true || u.is_following === true);
+      }
+      return false;
+    }
+
+    function checkLiveFollowEndpoint(cleanHandle) {
+      var apiUrl = getVerifyApiUrl();
+      if (!apiUrl) {
+        return Promise.resolve({ ok: false, verified: false, reason: "no_endpoint" });
+      }
+      var joiner = apiUrl.indexOf("?") === -1 ? "?" : "&";
+      var fullUrl = apiUrl + joiner + "username=" + encodeURIComponent(cleanHandle) + "&target=sheru_team__&_t=" + Date.now();
+
+      return fetch(fullUrl, {
+        method: "GET",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      })
+        .then(function (resp) {
+          if (!resp.ok) return { ok: false, verified: false, reason: "http_" + resp.status };
+          return resp.json().then(function (json) {
+            return { ok: true, verified: extractVerifiedBoolean(json, cleanHandle), reason: "live_api" };
+          });
+        })
+        .catch(function () {
+          return { ok: false, verified: false, reason: "unreachable" };
+        });
+    }
+
+    function startVerifiedConstruction(cleanHandle, sourceLabel) {
+      if (!cleanHandle) return;
+      stopPollingVerify();
+      addFollowersToRoster([{ handle: cleanHandle, followedAt: "Verified (" + (sourceLabel || "Live") + ")" }]);
+
+      if (villaByHandle[cleanHandle]) {
+        inspectVilla(villaByHandle[cleanHandle], true);
+        showBanner("✓ @" + cleanHandle + " is verified and already owns a villa in Sheru Bhai Village.");
+        return;
+      }
+
+      if (activeBuild) {
+        showBanner("Construction site is already active for @" + activeBuild.handle + ".");
+        return;
+      }
+
+      var plot = openPlots[0];
+      if (!plot) {
+        showBanner("No open city plots remaining.");
+        return;
+      }
+
+      activeBuild = {
+        handle: cleanHandle,
+        x: plot.x,
+        z: plot.z,
+        startTime: Date.now(),
+        duration: BUILD_DURATION_MS
+      };
+      try { localStorage.setItem(STORAGE_ACTIVE_BUILD, JSON.stringify(activeBuild)); } catch (_) {}
+
+      renderBuilderRig();
+      tickActiveBuild(Date.now());
+      flyTo(plot.x, plot.z, 18, 0.55);
+      showBanner("✓ Follow verified (" + (sourceLabel || "live") + ")! 10-minute construction started for @" + cleanHandle + ".");
+    }
+
+    function pollUntilVerified(cleanHandle) {
+      stopPollingVerify();
+      var apiUrl = getVerifyApiUrl();
+      if (!apiUrl || !cleanHandle) return;
+
+      var count = 0;
+      verifyPollTimer = setInterval(function () {
+        count++;
+        if (byId("builder-modal").classList.contains("hidden") || count > 24) {
+          stopPollingVerify();
+          return;
+        }
+        checkLiveFollowEndpoint(cleanHandle).then(function (res) {
+          if (res.ok && res.verified) {
+            stopPollingVerify();
+            setFollowUiState("verified", cleanHandle);
+            byId("builder-modal").classList.add("hidden");
+            startVerifiedConstruction(cleanHandle, "live poll");
+          }
+        });
+      }, 5000);
+    }
+
+    function verifyAndProcessBuild(rawHandle, forcedState) {
+      var clean = normalizeHandle(rawHandle);
+      if (!clean) {
+        setFollowUiState("locked", "", "Enter a valid Instagram username first.");
+        return;
+      }
+
+      byId("builder-id-input").value = clean;
+
+      if (forcedState === "unverified") {
+        setFollowUiState(
+          "unverified",
+          clean,
+          'Verification returned <span class="text-rose-300 font-bold">NOT FOLLOWING</span> for <span class="text-cyan-300 font-semibold">@' + clean + '</span>. Construction blocked until you follow <span class="text-amber-300 font-semibold">@sheru_team__</span>.'
+        );
+        byId("builder-modal").classList.remove("hidden");
+        showBanner("Blocked: @" + clean + " has not followed @sheru_team__.");
+        return;
+      }
+
+      if (forcedState === "verified") {
+        setFollowUiState("verified", clean);
+        byId("builder-modal").classList.add("hidden");
+        startVerifiedConstruction(clean, "verified link");
+        return;
+      }
+
+      setFollowUiState("checking", clean);
+      byId("builder-modal").classList.remove("hidden");
+
+      checkLiveFollowEndpoint(clean).then(function (res) {
+        if (res.ok && res.verified) {
+          setFollowUiState("verified", clean);
+          byId("builder-modal").classList.add("hidden");
+          startVerifiedConstruction(clean, "live API");
+        } else if (res.ok && !res.verified) {
+          setFollowUiState(
+            "unverified",
+            clean,
+            'Live check confirmed <span class="text-rose-300 font-bold">@' + clean + '</span> does not follow <span class="text-amber-300 font-semibold">@sheru_team__</span> yet. Follow first, then tap <span class="text-emerald-300 font-semibold">"I Followed — Check Again"</span>.'
+          );
+          pollUntilVerified(clean);
+          showBanner("Please follow @sheru_team__ first before constructing @" + clean + "'s villa.");
+        } else {
+          // Strict fail-closed when endpoint is absent or unreachable
+          setFollowUiState(
+            "locked",
+            clean,
+            res.reason === "no_endpoint"
+              ? 'Fail-closed guard: enter your live follow verification endpoint URL above (or use a verified <span class="text-cyan-300 font-semibold">?buildUser=' + clean + '&amp;verified=1</span> link) to construct.'
+              : 'Fail-closed guard: verification endpoint (<span class="text-amber-300 font-semibold">' + res.reason + '</span>) did not confirm follow status. Construction remains locked.'
+          );
+          showBanner("Construction locked (fail-closed) for @" + clean + ".");
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. CAMERA NAVIGATION & POINTER/TOUCH HANDLERS
+    // =========================================================================
+    function updateCamera() {
+      if (!camera) return;
+      camPitch = Math.max(0.22, Math.min(1.38, camPitch));
+      camDistance = Math.max(8, Math.min(260, camDistance));
+
+      var cosP = Math.cos(camPitch);
+      var sinP = Math.sin(camPitch);
+      camera.position.set(
+        camTarget.x + Math.sin(camYaw) * cosP * camDistance,
+        Math.max(2.5, camTarget.y + sinP * camDistance),
+        camTarget.z + Math.cos(camYaw) * cosP * camDistance
+      );
+      camera.lookAt(camTarget);
+    }
+
+    function flyTo(x, z, dist, pitchVal) {
+      camTarget.set(x, 0, z);
+      if (typeof dist === "number") camDistance = dist;
+      if (typeof pitchVal === "number") camPitch = pitchVal;
+      updateCamera();
+    }
+
+    function stepHeldCamera(dt) {
+      if (!heldCamAction) return;
+      var rotSpd = 1.45 * dt;
+      var tiltSpd = 1.05 * dt;
+      var zoomRate = Math.pow(0.42, dt);
+
+      if (heldCamAction === "zoomIn") camDistance = Math.max(8, camDistance * zoomRate);
+      else if (heldCamAction === "zoomOut") camDistance = Math.min(260, camDistance / zoomRate);
+      else if (heldCamAction === "rotLeft") camYaw -= rotSpd;
+      else if (heldCamAction === "rotRight") camYaw += rotSpd;
+      else if (heldCamAction === "tiltUp") camPitch = Math.min(1.38, camPitch + tiltSpd);
+      else if (heldCamAction === "tiltDown") camPitch = Math.max(0.22, camPitch - tiltSpd);
+
+      updateCamera();
+    }
+
+    function bindHoldButton(btnId, action) {
+      var btn = byId(btnId);
+      if (!btn) return;
+      var downFn = function (e) {
+        e.preventDefault();
+        heldCamAction = action;
+        stepHeldCamera(0.05);
+      };
+      var upFn = function () {
+        if (heldCamAction === action) heldCamAction = null;
+      };
+      btn.addEventListener("pointerdown", downFn);
+      btn.addEventListener("pointerup", upFn);
+      btn.addEventListener("pointerleave", upFn);
+      btn.addEventListener("pointercancel", upFn);
+    }
+
+    function raycastGround(clientX, clientY) {
+      if (!renderer || !camera || !raycaster || !groundPlane) return null;
+      var rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      var outPt = new THREE.Vector3();
+      return raycaster.ray.intersectPlane(groundPlane, outPt) ? outPt : null;
+    }
+
+    function pickSceneEntity(clientX, clientY) {
+      if (!renderer || !camera || !raycaster) return;
+      var rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      if (meshHitboxes && meshHitboxes.count > 0) {
+        var vHits = raycaster.intersectObject(meshHitboxes, false);
+        if (vHits.length > 0 && typeof vHits[0].instanceId === "number") {
+          var vRec = instanceVillaMap[vHits[0].instanceId];
+          if (vRec) {
+            inspectVilla(vRec, false);
+            return;
+          }
+        }
+      }
+
+      var lmHits = raycaster.intersectObjects([palaceGroup, landmarksGroup], true);
+      for (var i = 0; i < lmHits.length; i++) {
+        var ud = lmHits[i].object.userData;
+        if (ud && ud.pickType === "landmark") {
+          inspectLandmark(ud, false);
+          return;
+        }
+      }
+    }
+
+    function bindCanvasNavigation() {
+      var dom = renderer.domElement;
+
+      dom.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "touch") return;
+        isDragging = true;
+        dragStartX = lastPtrX = e.clientX;
+        dragStartY = lastPtrY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", function (e) {
+        if (!isDragging || e.pointerType === "touch") return;
+        var dx = e.clientX - lastPtrX;
+        var dy = e.clientY - lastPtrY;
+        lastPtrX = e.clientX;
+        lastPtrY = e.clientY;
+
+        if (interactionMode === "orbit") {
+          camYaw -= dx * 0.0075;
+          camPitch = Math.max(0.22, Math.min(1.38, camPitch + dy * 0.0065));
+          updateCamera();
+        } else {
+          var pNow = raycastGround(e.clientX, e.clientY);
+          var pPrev = raycastGround(e.clientX - dx, e.clientY - dy);
+          if (pNow && pPrev) {
+            camTarget.x = Math.max(-185, Math.min(185, camTarget.x - (pNow.x - pPrev.x)));
+            camTarget.z = Math.max(-185, Math.min(185, camTarget.z - (pNow.z - pPrev.z)));
+            updateCamera();
+          }
+        }
+      });
+
+      window.addEventListener("pointerup", function (e) {
+        if (!isDragging || e.pointerType === "touch") return;
+        isDragging = false;
+        if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) < 6) {
+          pickSceneEntity(e.clientX, e.clientY);
+        }
+      });
+
+      dom.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        camDistance = Math.max(8, Math.min(260, camDistance * Math.exp(e.deltaY * 0.0012)));
+        updateCamera();
+      }, { passive: false });
+
+      dom.addEventListener("touchstart", function (e) {
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          activeTouches[t.identifier] = { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY };
+        }
+        var keys = Object.keys(activeTouches);
+        if (keys.length === 1) {
+          isDragging = true;
+          dragStartX = lastPtrX = activeTouches[keys[0]].x;
+          dragStartY = lastPtrY = activeTouches[keys[0]].y;
+        } else if (keys.length >= 2) {
+          isDragging = false;
+          var a = activeTouches[keys[0]];
+          var b = activeTouches[keys[1]];
+          lastPinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+          lastPinchMid = { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+        }
+      }, { passive: false });
+
+      dom.addEventListener("touchmove", function (e) {
+        e.preventDefault();
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          if (activeTouches[t.identifier]) {
+            activeTouches[t.identifier].x = t.clientX;
+            activeTouches[t.identifier].y = t.clientY;
+          }
+        }
+        var keys = Object.keys(activeTouches);
+        if (keys.length >= 2) {
+          var a = activeTouches[keys[0]];
+          var b = activeTouches[keys[1]];
+          var dist = Math.hypot(b.x - a.x, b.y - a.y);
+          var mid = { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+          if (lastPinchDist && dist > 1) {
+            camDistance = Math.max(8, Math.min(260, camDistance * (lastPinchDist / dist)));
+          }
+          if (lastPinchMid) {
+            var gCurr = raycastGround(mid.x, mid.y);
+            var gPrev = raycastGround(lastPinchMid.x, lastPinchMid.y);
+            if (gCurr && gPrev) {
+              camTarget.x = Math.max(-185, Math.min(185, camTarget.x - (gCurr.x - gPrev.x)));
+              camTarget.z = Math.max(-185, Math.min(185, camTarget.z - (gCurr.z - gPrev.z)));
+            }
+          }
+          lastPinchDist = dist;
+          lastPinchMid = mid;
+          updateCamera();
+        } else if (keys.length === 1 && isDragging) {
+          var pt = activeTouches[keys[0]];
+          var dx = pt.x - lastPtrX;
+          var dy = pt.y - lastPtrY;
+          lastPtrX = pt.x;
+          lastPtrY = pt.y;
+          if (interactionMode === "orbit") {
+            camYaw -= dx * 0.008;
+            camPitch = Math.max(0.22, Math.min(1.38, camPitch + dy * 0.007));
+            updateCamera();
+          } else {
+            var rCurr = raycastGround(pt.x, pt.y);
+            var rPrev = raycastGround(pt.x - dx, pt.y - dy);
+            if (rCurr && rPrev) {
+              camTarget.x = Math.max(-185, Math.min(185, camTarget.x - (rCurr.x - rPrev.x)));
+              camTarget.z = Math.max(-185, Math.min(185, camTarget.z - (rCurr.z - rPrev.z)));
+              updateCamera();
+            }
+          }
+        }
+      }, { passive: false });
+
+      dom.addEventListener("touchend", function (e) {
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          var tr = activeTouches[t.identifier];
+          if (tr && Math.hypot(tr.x - tr.sx, tr.y - tr.sy) < 8 && Object.keys(activeTouches).length === 1) {
+            pickSceneEntity(tr.x, tr.y);
+          }
+          delete activeTouches[t.identifier];
+        }
+        if (Object.keys(activeTouches).length < 2) {
+          lastPinchDist = null;
+          lastPinchMid = null;
+        }
+        if (Object.keys(activeTouches).length === 0) {
+          isDragging = false;
+        }
+      });
+
+      window.addEventListener("resize", function () {
+        if (!renderer || !camera) return;
+        var container = byId("scene-container");
+        var w = Math.max(1, container.clientWidth || window.innerWidth);
+        var h = Math.max(1, container.clientHeight || window.innerHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+    }
+
+    // =========================================================================
+    // 9. DIRECTORY UI, MULTI-FILE IMPORT & DRAWER BINDINGS
+    // =========================================================================
+    function renderRosterDrawer(query) {
+      var q = String(query || "").trim().toLowerCase().replace(/^@+/, "");
+      var listEl = byId("directory-results");
+      var countEl = byId("search-match-count");
+      if (!listEl) return;
+
+      var matched = [];
+      for (var i = 0; i < followerRoster.length; i++) {
+        var item = followerRoster[i];
+        if (!q || item.handle.indexOf(q) !== -1 || item.followedAt.toLowerCase().indexOf(q) !== -1) {
+          matched.push(item);
+        }
+      }
+
+      if (countEl) countEl.textContent = matched.length + " followers";
+
+      if (matched.length === 0) {
+        listEl.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">No followers match "' + q + '".</div>';
+        return;
+      }
+
+      var maxRows = Math.min(matched.length, 65);
+      var out = "";
+      for (var r = 0; r < maxRows; r++) {
+        var entry = matched[r];
+        var hasVilla = Boolean(villaByHandle[entry.handle]);
+        out += '<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-white/10">';
+        out += '  <div class="min-w-0">';
+        out += '    <div class="text-xs font-bold text-white truncate">@' + entry.handle + '</div>';
+        out += '    <div class="text-[10px] text-slate-400 truncate">' + entry.followedAt + '</div>';
+        out += '  </div>';
+        if (hasVilla) {
+          out += '  <button type="button" data-locate="' + entry.handle + '" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/35 text-[10px] font-extrabold shrink-0">Locate</button>';
+        } else {
+          out += '  <button type="button" data-verify-build="' + entry.handle + '" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-extrabold shrink-0">Verify &amp; Build</button>';
+        }
+        out += '</div>';
+      }
+      if (matched.length > maxRows) {
+        out += '<div class="text-[10px] text-slate-400 text-center py-1">Showing ' + maxRows + ' of ' + matched.length + ' followers. Type to filter.</div>';
+      }
+      listEl.innerHTML = out;
+    }
+
+    function bindAllUI() {
+      bindHoldButton("cam-zoom-in", "zoomIn");
+      bindHoldButton("cam-zoom-out", "zoomOut");
+      bindHoldButton("cam-rot-left", "rotLeft");
+      bindHoldButton("cam-rot-right", "rotRight");
+      bindHoldButton("cam-tilt-up", "tiltUp");
+      bindHoldButton("cam-tilt-down", "tiltDown");
+
+      byId("cam-king").addEventListener("click", function () {
+        inspectLandmark({
+          landmarkKey: "king",
+          x: 0,
+          z: 0,
+          title: "👑 SHERU · @sheru_team__",
+          subtitle: "Royal Aranmanai Palace with multi-tier Gopuram roof, helipad, guards & luxury fleet.",
+          coords: "Center (0, 0)",
+          status: "Royal Palace"
+        }, true);
+      });
+
+      byId("king-badge-btn").addEventListener("click", function () {
+        flyTo(0, 0, 42, 0.62);
+      });
+
+      byId("cam-overview").addEventListener("click", function () {
+        flyTo(0, 8, 128, 0.78);
+      });
+
+      var modeBtn = byId("mode-toggle-btn");
+      modeBtn.addEventListener("click", function () {
+        if (interactionMode === "pan") {
+          interactionMode = "orbit";
+          modeBtn.textContent = "🔄 360°";
+          modeBtn.className = "px-2.5 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 text-xs font-bold border border-amber-400/40 transition";
+        } else {
+          interactionMode = "pan";
+          modeBtn.textContent = "✋ Pan";
+          modeBtn.className = "px-2.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold border border-sky-400/35 transition";
+        }
+      });
+
+      byId("toggle-search-btn").addEventListener("click", function () {
+        var drawer = byId("search-drawer");
+        var openNow = drawer.classList.contains("hidden");
+        drawer.classList.toggle("hidden", !openNow);
+        if (openNow) {
+          renderRosterDrawer(byId("directory-search-input").value);
+          byId("directory-search-input").focus();
+        }
+      });
+
+      byId("close-search-btn").addEventListener("click", function () {
+        byId("search-drawer").classList.add("hidden");
+      });
+
+      byId("directory-search-input").addEventListener("input", function (e) {
+        renderRosterDrawer(e.target.value);
+      });
+
+      var lmBtns = document.querySelectorAll(".landmark-jump-btn");
+      for (var i = 0; i < lmBtns.length; i++) {
+        lmBtns[i].addEventListener("click", function () {
+          var k = this.getAttribute("data-landmark");
+          if (k === "king") flyTo(0, 0, 42, 0.62);
+          else if (k === "hq") flyTo(16, 25, 24, 0.62);
+          else if (k === "tea") flyTo(-18, 25, 24, 0.62);
+          else if (k === "talkies") flyTo(24, -16, 26, 0.62);
+          byId("search-drawer").classList.add("hidden");
+        });
+      }
+
+      byId("directory-results").addEventListener("click", function (e) {
+        var locBtn = e.target.closest("[data-locate]");
+        if (locBtn) {
+          var hLoc = locBtn.getAttribute("data-locate");
+          var rec = villaByHandle[hLoc];
+          if (rec) {
+            byId("search-drawer").classList.add("hidden");
+            inspectVilla(rec, true);
+          }
+          return;
+        }
+        var buildBtn = e.target.closest("[data-verify-build]");
+        if (buildBtn) {
+          var hBuild = buildBtn.getAttribute("data-verify-build");
+          byId("search-drawer").classList.add("hidden");
+          verifyAndProcessBuild(hBuild, null);
+        }
+      });
+
+      // Multi-file import (.html, .json, .csv, .txt)
+      byId("roster-file-input").addEventListener("change", function (e) {
+        var files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        var totalParsed = 0;
+        var totalAdded = 0;
+        var builtNew = 0;
+        var pending = files.length;
+
+        for (var f = 0; f < files.length; f++) {
+          (function (fileObj) {
+            var fr = new FileReader();
+            fr.onload = function (ev) {
+              var parsed = parseFollowersFromContent(String(ev.target.result || ""));
+              var added = addFollowersToRoster(parsed);
+              totalParsed += parsed.length;
+              totalAdded += added;
+
+              for (var k = 0; k < parsed.length; k++) {
+                if (!villaByHandle[parsed[k].handle]) {
+                  if (addBuiltVilla(parsed[k].handle, { followedAt: parsed[k].followedAt, builtAt: "Imported Villa" })) {
+                    builtNew++;
+                  }
+                }
+              }
+
+              pending--;
+              if (pending === 0) {
+                renderRosterDrawer(byId("directory-search-input").value);
+                showBanner("Imported " + totalParsed + " followers (" + totalAdded + " new, " + builtNew + " villas placed).");
+              }
+            };
+            fr.readAsText(fileObj);
+          })(files[f]);
+        }
+        e.target.value = "";
+      });
+
+      // Build modal & strict fail-closed verification
+      byId("open-builder-btn").addEventListener("click", function () {
+        setFollowUiState("idle", "", "");
+        byId("builder-modal").classList.remove("hidden");
+        byId("builder-id-input").focus();
+      });
+
+      byId("close-builder-btn").addEventListener("click", function () {
+        stopPollingVerify();
+        byId("builder-modal").classList.add("hidden");
+      });
+
+      byId("cancel-builder-btn").addEventListener("click", function () {
+        stopPollingVerify();
+        byId("builder-modal").classList.add("hidden");
+      });
+
+      byId("verify-api-input").addEventListener("change", function () {
+        getVerifyApiUrl();
+      });
+
+      byId("builder-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        verifyAndProcessBuild(byId("builder-id-input").value, null);
+      });
+
+      byId("recheck-follow-btn").addEventListener("click", function () {
+        verifyAndProcessBuild(byId("builder-id-input").value, null);
+      });
+
+      byId("focus-build-btn").addEventListener("click", function () {
+        if (activeBuild) flyTo(activeBuild.x, activeBuild.z, 18, 0.55);
+      });
+
+      byId("finish-build-now-btn").addEventListener("click", function () {
+        if (activeBuild) finishActiveBuildNow();
+      });
+
+      byId("close-inspector-btn").addEventListener("click", function () {
+        clearSelectionHighlight();
+      });
+
+      byId("close-banner-btn").addEventListener("click", hideBanner);
+    }
+
+    // =========================================================================
+    // 10. SCENE INITIALIZATION, SYNCHRONOUS FRAME 0 & RESILIENT LOOP
+    // =========================================================================
+    function initCityScene() {
+      var container = byId("scene-container");
+      var w = Math.max(1, container.clientWidth || window.innerWidth || 800);
+      var h = Math.max(1, container.clientHeight || window.innerHeight || 600);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x091326);
+      scene.fog = new THREE.FogExp2(0x091326, 0.0028);
+
+      camera = new THREE.PerspectiveCamera(48, w / h, 0.5, 950);
+      raycaster = new THREE.Raycaster();
+      groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setClearColor(0x091326, 1);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      scene.add(groundGroup);
+      scene.add(roadsGroup);
+      scene.add(palaceGroup);
+      scene.add(landmarksGroup);
+      scene.add(homesGroup);
+      scene.add(builderGroup);
+      scene.add(trafficGroup);
+      scene.add(pedGroup);
+      scene.add(selectionGroup);
+
+      // Strong lighting setup
+      var hemi = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 1.08);
+      hemi.position.set(0, 140, 0);
+      scene.add(hemi);
+
+      var ambient = new THREE.AmbientLight(0x334155, 0.78);
+      scene.add(ambient);
+
+      var sunDir = new THREE.DirectionalLight(0xfffbeb, 1.55);
+      sunDir.position.set(70, 105, 60);
+      sunDir.castShadow = true;
+      sunDir.shadow.mapSize.width = 2048;
+      sunDir.shadow.mapSize.height = 2048;
+      sunDir.shadow.camera.near = 10;
+      sunDir.shadow.camera.far = 300;
+      var ext = 135;
+      sunDir.shadow.camera.left = -ext;
+      sunDir.shadow.camera.right = ext;
+      sunDir.shadow.camera.top = ext;
+      sunDir.shadow.camera.bottom = -ext;
+      scene.add(sunDir);
+
+      var warmPalaceLight1 = new THREE.PointLight(0xfbbf24, 2.5, 65, 1.5);
+      warmPalaceLight1.position.set(0, 16, 4);
+      scene.add(warmPalaceLight1);
+
+      var warmPalaceLight2 = new THREE.PointLight(0xf59e0b, 1.9, 55, 1.6);
+      warmPalaceLight2.position.set(0, 11, -8);
+      scene.add(warmPalaceLight2);
+
+      buildGroundAndStarfield();
+      buildAvenueGrid();
+      buildRoyalAranmanaiPalace();
+      buildLandmarks();
+      initVillaInstances();
+      buildTrafficAndPedestrians();
+      buildSelectionHighlight();
+
+      addFollowersToRoster(INITIAL_FOLLOWERS);
+      buildOpenPlots();
+      populateInitialFollowerVillas();
+      restoreActiveBuild();
+      updateHudCounters();
+
+      updateCamera();
+      // Synchronous first frame render so canvas is visible immediately
+      renderer.render(scene, camera);
+    }
+
+    function animateFrame(nowMs) {
+      requestAnimationFrame(animateFrame);
+      try {
+        if (!renderer || !scene || !camera) return;
+
+        var tNow = nowMs || performance.now();
+        var dt = Math.min(0.05, Math.max(0.001, (tNow - lastFrameTime) / 1000));
+        lastFrameTime = tNow;
+        var sec = tNow * 0.001;
+
+        stepHeldCamera(dt);
+        tickActiveBuild(Date.now());
+
+        if (heliMainRotor) heliMainRotor.rotation.y += 28 * dt;
+        if (heliTailRotor) heliTailRotor.rotation.x += 34 * dt;
+        if (palaceHeli) {
+          palaceHeli.position.y = 0.95 + Math.sin(sec * 3.1) * 0.08;
+        }
+
+        if (selectionSonar && selectionSonar.visible) {
+          var sPulse = 1.0 + 0.14 * Math.sin(sec * 4.5);
+          selectionSonar.scale.set(sPulse, sPulse, 1);
+        }
+        if (selectionPin && selectionPin.visible) {
+          selectionPin.rotation.y += 2.2 * dt;
+          selectionPin.position.y += Math.sin(sec * 4.0) * 0.012;
+        }
+
+        for (var g = 0; g < guardsList.length; g++) {
+          guardsList[g].obj.rotation.y += Math.sin(sec * 1.4 + guardsList[g].phase) * 0.14 * dt;
+        }
+
+        for (var v = 0; v < vehiclesList.length; v++) {
+          var veh = vehiclesList[v];
+          if (veh.axis === "x") {
+            veh.mesh.position.x += veh.dir * veh.speed * dt;
+            if (veh.mesh.position.x > 175) veh.mesh.position.x = -175;
+            if (veh.mesh.position.x < -175) veh.mesh.position.x = 175;
+          } else {
+            veh.mesh.position.z += veh.dir * veh.speed * dt;
+            if (veh.mesh.position.z > 175) veh.mesh.position.z = -175;
+            if (veh.mesh.position.z < -175) veh.mesh.position.z = 175;
+          }
+        }
+
+        for (var p = 0; p < pedsList.length; p++) {
+          var ped = pedsList[p];
+          if (ped.axis === "z") {
+            ped.group.position.z += ped.dir * ped.speed * dt;
+            if (ped.group.position.z > 165) ped.group.position.z = -165;
+            if (ped.group.position.z < -165) ped.group.position.z = 165;
+          } else {
+            ped.group.position.x += ped.dir * ped.speed * dt;
+            if (ped.group.position.x > 165) ped.group.position.x = -165;
+            if (ped.group.position.x < -165) ped.mesh.position.x = 165;
+          }
+          ped.group.position.y = 0.14 + Math.abs(Math.sin(sec * 7.5 + ped.phase)) * 0.09;
+        }
+
+        renderer.render(scene, camera);
+      } catch (loopErr) {
+        // Resilient frame guard: log error without blanking or halting loop
+        if (window.console && console.warn) {
+          console.warn("Sheru Village frame notice:", loopErr);
+        }
+      }
+    }
+
+    function startVillageApp() {
+      if (!window.THREE) {
+        setTimeout(startVillageApp, 50);
+        return;
+      }
+
+      try {
+        initCityScene();
+        bindCanvasNavigation();
+        bindAllUI();
+
+        try {
+          var savedApi = localStorage.getItem(STORAGE_VERIFY_API) || "";
+          if (savedApi) {
+            activeVerifyEndpoint = savedApi;
+            byId("verify-api-input").value = savedApi;
+          }
+        } catch (_) {}
+
+        try {
+          var qParams = new URLSearchParams(window.location.search);
+          var apiParam = String(qParams.get("verifyApi") || "").trim();
+          if (apiParam) {
+            activeVerifyEndpoint = apiParam;
+            byId("verify-api-input").value = apiParam;
+            try { localStorage.setItem(STORAGE_VERIFY_API, apiParam); } catch (_) {}
+          }
+
+          var bUser = qParams.get("buildUser");
+          var vFlag = qParams.get("verified");
+          if (bUser) {
+            if (vFlag === "0" || vFlag === "false") verifyAndProcessBuild(bUser, "unverified");
+            else if (vFlag === "1" || vFlag === "true") verifyAndProcessBuild(bUser, "verified");
+            else verifyAndProcessBuild(bUser, null);
+          }
+        } catch (_) {}
+
+        lastFrameTime = performance.now();
+        requestAnimationFrame(animateFrame);
+      } catch (bootErr) {
+        showBanner("City startup notice: " + (bootErr && bootErr.message ? bootErr.message : String(bootErr)));
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startVillageApp);
+    } else {
+      startVillageApp();
+    }
+  })();
+  </script>
+</body>
+</html>
